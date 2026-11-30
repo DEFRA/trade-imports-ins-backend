@@ -53,7 +53,7 @@ class EcsLoggingIT extends IntegrationBase {
   }
 
   @Test
-  void missingTraceIdHeader_shouldLeaveTraceIdEmpty() throws Exception {
+  void missingTraceIdHeader_shouldOmitTraceId() throws Exception {
     try (CapturedConsole console = captureSystemOut()) {
       mockMvc.perform(get("/actuator/info"))
           .andExpect(status().isNotFound());
