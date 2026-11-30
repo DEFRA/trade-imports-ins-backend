@@ -148,7 +148,7 @@ class NotificationUpsertServiceTest {
     }
 
     @Test
-    void upsert_shouldLeaveStaleEventsToTheVersionFilter_ratherThanSkippingThemItself() throws Exception {
+    void upsert_shouldPutAnAggregateVersionLessThanFilterOnTheUpsertQuery() throws Exception {
         JsonNode body = mapper.readTree(fullNotificationEdited(1));
 
         service.upsert(body);
@@ -167,7 +167,7 @@ class NotificationUpsertServiceTest {
     }
 
     @Test
-    void upsert_shouldReturnSkippedStale_whenTheStoredDocumentHoldsThatVersionOrALaterOne() throws Exception {
+    void upsert_shouldReturnSkippedStale_whenUpsertThrowsDuplicateKeyException() throws Exception {
         JsonNode body = mapper.readTree(fullNotificationEdited(3));
         when(mongoTemplate.upsert(any(Query.class), any(Update.class), eq(AggregatedNotification.class)))
             .thenThrow(new DuplicateKeyException("E11000 duplicate key error collection: notifications"));
