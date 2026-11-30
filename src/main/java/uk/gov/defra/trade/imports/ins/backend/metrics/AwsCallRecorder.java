@@ -32,10 +32,6 @@ public class AwsCallRecorder implements ExecutionInterceptor {
     this.knownOperations = Set.copyOf(knownOperations);
   }
 
-  /**
-   * Records the calls of an SQS client to {@code sqs}, naming its receive, delete, visibility and
-   * queue lookup operations.
-   */
   public static AwsCallRecorder forSqs(ExternalCallRecorder externalCallRecorder) {
     return new AwsCallRecorder(
         externalCallRecorder,
