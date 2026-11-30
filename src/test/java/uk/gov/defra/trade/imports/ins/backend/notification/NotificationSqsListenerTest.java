@@ -64,22 +64,24 @@ class NotificationSqsListenerTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("refusedMessages")
-    void receive_leavesTheProcessedCountAtZero_whenTheMessageIsRefused(
-            String refusal, String body, String aggregateId) {
+    void receive_throwsNonRetryable_storesNothing_andLeavesTheProcessedCountAtZero_whenTheMessageIsRefused(
+            String refusal, String body, String aggregateId, String expectedMessage) {
         assertThatThrownBy(() -> listener.receive(body, aggregateId, "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class);
+            .isInstanceOf(SqsNonRetryableException.class)
+            .hasMessageContaining(expectedMessage);
 
+        verifyNoInteractions(mongoTemplate);
         assertThat(processedCount()).isZero();
     }
 
     private static Stream<Arguments> refusedMessages() {
         return Stream.of(
-            Arguments.of("unknown event type", eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID),
-            Arguments.of("blank body", "", DEFAULT_AGGREGATE_ID),
-            Arguments.of("null body", null, DEFAULT_AGGREGATE_ID),
-            Arguments.of("invalid JSON", "not json {{", DEFAULT_AGGREGATE_ID),
-            Arguments.of("blank aggregate id", notificationEdited(), ""),
-            Arguments.of("null aggregate id", notificationEdited(), null));
+            Arguments.of("unknown event type", eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "Unrecognised eventType"),
+            Arguments.of("blank body", "", DEFAULT_AGGREGATE_ID, "Empty message body"),
+            Arguments.of("null body", null, DEFAULT_AGGREGATE_ID, "Empty message body"),
+            Arguments.of("invalid JSON", "not json {{", DEFAULT_AGGREGATE_ID, "not valid JSON"),
+            Arguments.of("blank aggregate id", notificationEdited(), "", "MESSAGE_GROUP_ID"),
+            Arguments.of("null aggregate id", notificationEdited(), null, "MESSAGE_GROUP_ID"));
     }
 
     @Test
@@ -91,59 +93,6 @@ class NotificationSqsListenerTest {
 
         assertThat(registry.counter("notification.ins.sqs.messages", "outcome", "skipped").count()).isEqualTo(1);
         assertThat(registry.counter("notification.ins.sqs.messages", "outcome", "processed").count()).isZero();
-    }
-
-    @Test
-    void receive_throwsNonRetryable_andStoresNothing_forUnknownEventType() {
-        String body = eventBody("UnknownEvent");
-        assertThatThrownBy(() -> listener.receive(body, DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining("Unrecognised eventType");
-        verifyNoInteractions(mongoTemplate);
-    }
-
-    @Test
-    void receive_throwsNonRetryable_andStoresNothing_forBlankBody() {
-        assertThatThrownBy(() -> listener.receive("", DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining("Empty message body");
-        verifyNoInteractions(mongoTemplate);
-    }
-
-    @Test
-    void receive_throwsNonRetryable_andStoresNothing_forNullBody() {
-        assertThatThrownBy(() -> listener.receive(null, DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining("Empty message body");
-        verifyNoInteractions(mongoTemplate);
-    }
-
-    @Test
-    void receive_throwsNonRetryable_andStoresNothing_forInvalidJson() {
-        assertThatThrownBy(() -> listener.receive("not json {{", DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining("not valid JSON");
-        verifyNoInteractions(mongoTemplate);
-    }
-
-    @Test
-    void receive_throwsNonRetryable_andStoresNothing_forBlankAggregateId() {
-        String body = notificationEdited();
-
-        assertThatThrownBy(() -> listener.receive(body, "", "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining("MESSAGE_GROUP_ID");
-        verifyNoInteractions(mongoTemplate);
-    }
-
-    @Test
-    void receive_throwsNonRetryable_andStoresNothing_forNullAggregateId() {
-        String body = notificationEdited();
-
-        assertThatThrownBy(() -> listener.receive(body, null, "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining("MESSAGE_GROUP_ID");
-        verifyNoInteractions(mongoTemplate);
     }
 
     @ParameterizedTest
