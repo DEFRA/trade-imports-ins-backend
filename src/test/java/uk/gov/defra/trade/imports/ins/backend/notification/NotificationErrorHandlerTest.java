@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -34,6 +35,31 @@ class NotificationErrorHandlerTest {
                 .contains("messageId=" + message.getHeaders().getId());
             assertThat(event.getThrowableProxy().getMessage()).isEqualTo("poison");
         });
+    }
+
+    @Test
+    void handle_logsTheOutcomeWithTheCorrelationIdAsTheTraceId() {
+        Message<Object> message = new GenericMessage<>("body",
+            Map.of(NotificationSqsListener.CORRELATION_ID_ATTRIBUTE, "correlation-1"));
+        var ex = new SqsNonRetryableException("poison");
+
+        List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, ex));
+
+        assertThat(events).singleElement()
+            .satisfies(event -> assertThat(event.getMDCPropertyMap()).containsEntry(MDC_TRACE_ID, "correlation-1"));
+    }
+
+    @Test
+    void handle_logsTheOutcomeWithTheMessageIdAsTheTraceId_whenThereIsNoCorrelationId() {
+        Message<Object> message = new GenericMessage<>("body");
+        var ex = new SqsRetryableException("transient");
+
+        List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class,
+            () -> catchThrowable(() -> handler.handle(message, ex)));
+
+        assertThat(events).singleElement()
+            .satisfies(event -> assertThat(event.getMDCPropertyMap())
+                .containsEntry(MDC_TRACE_ID, message.getHeaders().getId().toString()));
     }
 
     @Test

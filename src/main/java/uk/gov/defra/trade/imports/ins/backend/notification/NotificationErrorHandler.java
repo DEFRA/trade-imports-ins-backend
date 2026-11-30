@@ -9,7 +9,9 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
+import org.springframework.messaging.MessageHeaders;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 
 @Slf4j
 @Component
@@ -20,11 +22,18 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
 
     @Override
     public void handle(Message<Object> message, Throwable t) {
+        MessageHeaders headers = message.getHeaders();
+        String correlationId = headers.get(NotificationSqsListener.CORRELATION_ID_ATTRIBUTE, String.class);
+        TraceContext.runWithTraceId(
+            NotificationSqsListener.traceIdOf(correlationId, headers.getId()), () -> recordOutcome(headers, t));
+    }
+
+    private void recordOutcome(MessageHeaders headers, Throwable t) {
         Optional<SqsRetryableException> retryable = classifiedCause(t)
             .filter(SqsRetryableException.class::isInstance)
             .map(SqsRetryableException.class::cast);
-        Object aggregateId = message.getHeaders().get(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER);
-        UUID messageId = message.getHeaders().getId();
+        Object aggregateId = headers.get(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER);
+        UUID messageId = headers.getId();
         if (retryable.isPresent()) {
             messageMetrics.recordRetried();
             log.warn("Retryable error, message left for retry: aggregateId={}, messageId={}",

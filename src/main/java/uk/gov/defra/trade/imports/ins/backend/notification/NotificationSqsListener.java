@@ -39,7 +39,7 @@ public class NotificationSqsListener {
             traceIdOf(correlationId, messageId), () -> handle(body, aggregateId, receiveCount));
     }
 
-    private static String traceIdOf(String correlationId, UUID messageId) {
+    static String traceIdOf(String correlationId, UUID messageId) {
         return correlationId != null && !correlationId.isBlank() ? correlationId : messageId.toString();
     }
 
