@@ -11,10 +11,6 @@ import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Component;
 
-/**
- * Sets the configured trace header on each outbound request to the current {@code trace.id}, when
- * there is one.
- */
 @Component
 public class TraceIdPropagationInterceptor implements ClientHttpRequestInterceptor {
 
