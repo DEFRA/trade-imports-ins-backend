@@ -10,9 +10,7 @@ public enum Dependency {
 
   /** Where a dependency's availability comes from. */
   public enum AvailabilitySource {
-    /** The servers the MongoDB driver monitors, as {@link MongoAvailability} reads them. */
     MONGO_SERVER_CHECKS,
-    /** The outcome of the dependency's most recent call, as {@link LastCallOutcomes} holds it. */
     LAST_CALL
   }
 
