@@ -25,10 +25,10 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
         MessageHeaders headers = message.getHeaders();
         String correlationId = headers.get(NotificationSqsListener.CORRELATION_ID_ATTRIBUTE, String.class);
         TraceContext.runWithTraceId(
-            NotificationSqsListener.traceIdOf(correlationId, headers.getId()), () -> recordOutcome(headers, t));
+            NotificationSqsListener.traceIdOf(correlationId, headers.getId()), () -> retryOrDiscard(headers, t));
     }
 
-    private void recordOutcome(MessageHeaders headers, Throwable t) {
+    private void retryOrDiscard(MessageHeaders headers, Throwable t) {
         Optional<SqsRetryableException> retryable = classifiedCause(t)
             .filter(SqsRetryableException.class::isInstance)
             .map(SqsRetryableException.class::cast);
