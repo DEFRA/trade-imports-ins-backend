@@ -8,7 +8,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.5</version>
+    <version>3.5.16</version>
     <relativePath/>
   </parent>
 
@@ -22,7 +22,7 @@
     <java.version>25</java.version>
     <maven.compiler.source>25</maven.compiler.source>
     <maven.compiler.target>25</maven.compiler.target>
-    <amazon.awssdk.version>2.59.10</amazon.awssdk.version>
+    <amazon.awssdk.version>2.59.11</amazon.awssdk.version>
     <spring-cloud-aws.version>3.4.2</spring-cloud-aws.version>
     <testcontainers.version>2.0.5</testcontainers.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -72,7 +72,7 @@
     <dependency>
       <groupId>org.springframework.cloud</groupId>
       <artifactId>spring-cloud-starter-openfeign</artifactId>
-      <version>4.3.0</version>
+      <version>4.3.3</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
