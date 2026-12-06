@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.support.ProblemDetailsFactory;
 
 /**
@@ -49,11 +50,9 @@ public class TraderOrganisationHeaderFilter extends OncePerRequestFilter {
 
         String organisationId = request.getHeader(ORGANISATION_ID_HEADER);
         if (organisationId == null || organisationId.isBlank()) {
-            log.warn(
-                "Refused {} {}: header {} missing or blank",
-                request.getMethod(),
-                request.getRequestURI(),
-                ORGANISATION_ID_HEADER);
+            log.atWarn()
+                .addKeyValue(LogFields.EVENT_REASON, "organisation-header-missing")
+                .log("Refused request");
             rejectMissingHeader(response);
             return;
         }

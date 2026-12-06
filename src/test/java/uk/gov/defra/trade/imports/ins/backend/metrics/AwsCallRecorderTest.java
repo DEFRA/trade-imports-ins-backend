@@ -100,7 +100,7 @@ class AwsCallRecorderTest {
         assertOneLine(
             lines,
             Level.WARN,
-            "External call sqs/receive-message failure with no start time recorded");
+            "External call failure with no start time recorded");
     assertThat(keyValues(line))
         .containsEntry("event.action", "sqs/receive-message")
         .doesNotContainKey("event.duration");

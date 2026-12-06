@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.ins.backend.metrics;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertThrowable;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.durationSampleCount;
@@ -95,11 +96,9 @@ class MongoCallRecorderTest {
     assertThat(totalDurationMillis(meterRegistry, mongodb("insert"))).isEqualTo(3);
     assertThat(failureTotal(meterRegistry, mongodb("insert"))).isEqualTo(1);
     ILoggingEvent line =
-        assertOneLine(lines, Level.WARN, "External call mongodb/insert failure in 3 ms");
-    assertThat(keyValues(line))
-        .containsEntry("event.action", "mongodb/insert")
-        .containsEntry("error.type", "com.mongodb.MongoSocketReadException")
-        .containsEntry("error.message", "closed");
+        assertOneLine(lines, Level.WARN, "External call completed");
+    assertThat(keyValues(line)).containsEntry("event.action", "mongodb/insert");
+    assertThrowable(line, "com.mongodb.MongoSocketReadException", "closed");
   }
 
   @Test
@@ -132,13 +131,11 @@ class MongoCallRecorderTest {
 
     assertThat(durationSampleCount(meterRegistry, mongodb(commandName))).isEqualTo(1);
     assertThat(failureTotal(meterRegistry, mongodb(commandName))).isEqualTo(1);
-    ILoggingEvent line =
-        assertOneLine(
-            lines, Level.WARN, "External call mongodb/" + commandName + " failure in 4 ms");
+    ILoggingEvent line = assertOneLine(lines, Level.WARN, "External call completed");
     assertThat(keyValues(line))
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", MongoReplyWriteException.class.getName())
-        .containsEntry("error.message", errorMessage);
+        .containsEntry("event.action", "mongodb/" + commandName)
+        .containsEntry("event.outcome", "failure");
+    assertThrowable(line, MongoReplyWriteException.class.getName(), errorMessage);
   }
 
   @ParameterizedTest

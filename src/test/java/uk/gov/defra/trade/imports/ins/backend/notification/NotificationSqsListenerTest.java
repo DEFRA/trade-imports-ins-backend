@@ -6,12 +6,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope.DEFAULT_AGGREGATE_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope.DEFAULT_ORGANISATION_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.UpsertedDocuments.lastUpsertUpdateDocument;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.bson.Document;
@@ -28,6 +33,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
 
 @ExtendWith(MockitoExtension.class)
@@ -93,6 +99,25 @@ class NotificationSqsListenerTest {
 
         assertThat(registry.counter("notification.ins.sqs.messages", "outcome", "skipped").count()).isEqualTo(1);
         assertThat(registry.counter("notification.ins.sqs.messages", "outcome", "processed").count()).isZero();
+    }
+
+    @Test
+    void receive_logsTheBareReferenceAndTheMessageMetadata_whenTheAggregateIdCarriesTheRoutingPrefix() {
+        String prefixedAggregateId = "Imports.Notification.GBN-AG.GBN-AG-26-000001";
+        String body = notificationEdited();
+
+        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.DEBUG,
+            () -> listener.receive(body, prefixedAggregateId, "2", null, MESSAGE_ID));
+
+        List<LoggedLine> logged = loggedLinesOf(lines);
+        assertThat(logged).hasSize(2);
+        assertThat(logged.get(0)).isEqualTo(new LoggedLine(
+            "Received notification event",
+            "GBN-AG-26-000001",
+            "receiveCount 2, bodyLength " + body.length()));
+        assertThat(logged.get(1).message()).isEqualTo("Processing notification event");
+        assertThat(logged.get(1).reference()).isEqualTo("GBN-AG-26-000001");
+        assertThat(logged.get(1).tenantMessage()).isEqualTo("eventType NOTIFICATION_EDITED");
     }
 
     @ParameterizedTest

@@ -12,15 +12,23 @@ import java.io.IOException;
 
 import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
 
+/**
+ * Servlet filter that populates the MDC with the request's trace ID, method and path for ECS
+ * structured logging, and clears it when the request ends.
+ */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestTracingFilter implements Filter {
 
-    private static final String MDC_HTTP_METHOD = "http.request.method";
-    private static final String MDC_URL_FULL = "url.full";
+    public static final String MDC_URL_PATH = "url.path";
 
-    @Value("${cdp.tracing.header-name}")
-    private String header;
+    private static final String MDC_HTTP_METHOD = "http.request.method";
+
+    private final String traceIdHeaderName;
+
+    public RequestTracingFilter(@Value("${cdp.tracing.header-name}") String traceIdHeaderName) {
+        this.traceIdHeaderName = traceIdHeaderName;
+    }
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -32,17 +40,20 @@ public class RequestTracingFilter implements Filter {
         }
 
         try {
-            String traceId = httpRequest.getHeader(header);
-            if (traceId != null && !traceId.isBlank()) {
-                MDC.put(MDC_TRACE_ID, traceId);
-            }
-
+            putTraceIdInMdc(httpRequest);
             MDC.put(MDC_HTTP_METHOD, httpRequest.getMethod());
-            MDC.put(MDC_URL_FULL, httpRequest.getRequestURL().toString());
+            MDC.put(MDC_URL_PATH, httpRequest.getRequestURI());
 
             chain.doFilter(request, response);
         } finally {
             MDC.clear();
+        }
+    }
+
+    private void putTraceIdInMdc(HttpServletRequest request) {
+        String traceId = request.getHeader(traceIdHeaderName);
+        if (traceId != null && !traceId.isBlank()) {
+            MDC.put(MDC_TRACE_ID, traceId);
         }
     }
 }

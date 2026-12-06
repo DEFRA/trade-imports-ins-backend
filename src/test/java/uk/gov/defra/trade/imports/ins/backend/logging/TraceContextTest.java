@@ -35,7 +35,7 @@ class TraceContextTest {
   @Test
   void runWithTraceId_shouldPutBackTheEnclosingTraceIdAndLeaveOtherKeys_whenTheWorkThrows() {
     MDC.put(MDC_TRACE_ID, "enclosing-trace");
-    MDC.put("url.full", "http://localhost/notifications");
+    MDC.put("url.path", "/notifications");
 
     assertThatIllegalStateException()
         .isThrownBy(
@@ -47,6 +47,6 @@ class TraceContextTest {
                     }));
 
     assertThat(MDC.get(MDC_TRACE_ID)).isEqualTo("enclosing-trace");
-    assertThat(MDC.get("url.full")).isEqualTo("http://localhost/notifications");
+    assertThat(MDC.get("url.path")).isEqualTo("/notifications");
   }
 }

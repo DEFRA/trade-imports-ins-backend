@@ -1,13 +1,20 @@
 package uk.gov.defra.trade.imports.ins.backend.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static uk.gov.defra.trade.imports.ins.backend.filter.TraderOrganisationHeaderFilter.ORGANISATION_ID_HEADER;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.List;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.BeforeEach;
@@ -90,6 +97,15 @@ class TraderOrganisationHeaderFilterTest {
 
         verify(chain, never()).doFilter(any(), any());
         assertBadRequestProblem(response);
+    }
+
+    @Test
+    void doFilter_shouldLogOneWarningWithTheRefusalReason_whenOrganisationHeaderIsMissing() {
+        List<ILoggingEvent> lines = loggedBy(TraderOrganisationHeaderFilter.class,
+            () -> filter.doFilter(getNotificationsRequest(), new MockHttpServletResponse(), chain));
+
+        ILoggingEvent line = assertOneLine(lines, Level.WARN, "Refused request");
+        assertThat(keyValues(line)).containsOnly(entry("event.reason", "organisation-header-missing"));
     }
 
     private static void assertBadRequestProblem(MockHttpServletResponse response) throws Exception {

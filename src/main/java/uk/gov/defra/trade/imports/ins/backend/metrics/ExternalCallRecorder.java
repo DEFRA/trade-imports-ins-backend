@@ -16,8 +16,8 @@ import org.springframework.stereotype.Component;
  * Records each call to a dependency as the timer {@code external.call.duration} and the
  * distribution summary {@code external.call.failure} (1 for a failure, 0 for a success), both
  * tagged {@code dependency} and {@code operation}, logs it with the ECS {@code event.*} fields, and
- * records its outcome as the dependency's last call outcome. A failure's line also carries the ECS
- * {@code error.type} and {@code error.message} fields.
+ * records its outcome as the dependency's last call outcome. A failure's line also carries the
+ * throwable.
  */
 @Slf4j
 @Component
@@ -104,7 +104,7 @@ public class ExternalCallRecorder {
     failureOf(call).record(1);
     String action = actionOf(call);
     eventLine(Level.WARN, action, "failure", cause)
-        .log("External call {} failure with no start time recorded", action);
+        .log("External call failure with no start time recorded");
     lastCallOutcomes.recordFailure(call.dependency());
   }
 
@@ -127,7 +127,7 @@ public class ExternalCallRecorder {
     String action = actionOf(call);
     eventLine(level, action, outcome, cause)
         .addKeyValue("event.duration", elapsed.toNanos())
-        .log("External call {} {} in {} ms", action, outcome, elapsed.toMillis());
+        .log("External call completed");
   }
 
   private static LoggingEventBuilder eventLine(
@@ -138,8 +138,7 @@ public class ExternalCallRecorder {
             .addKeyValue("event.action", action)
             .addKeyValue("event.outcome", outcome);
     if (cause != null) {
-      line.addKeyValue("error.type", cause.getClass().getName())
-          .addKeyValue("error.message", cause.getMessage());
+      line.setCause(cause);
     }
     return line;
   }

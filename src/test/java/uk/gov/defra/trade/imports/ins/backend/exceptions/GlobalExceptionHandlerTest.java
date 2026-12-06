@@ -4,7 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertThrowable;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -228,6 +234,19 @@ class GlobalExceptionHandlerTest {
         assertThat(problemDetail.getType()).isEqualTo(URI.create("https://api.cdp.defra.cloud/problems/internal-error"));
         assertThat(problemDetail.getProperties()).containsKey("traceId");
         assertThat(problemDetail.getProperties().get("traceId")).isEqualTo(traceId);
+    }
+
+    @Test
+    void handleException_shouldLogOneErrorWithAFixedMessageAndTheThrowable() {
+        MDC.put(MDC_TRACE_ID, "trace-9");
+        RuntimeException exception = new RuntimeException("database down");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleException(exception));
+
+        ILoggingEvent line = assertOneLine(lines, Level.ERROR, "Unexpected error");
+        assertThrowable(line, "java.lang.RuntimeException", "database down");
+        assertThat(keyValues(line)).isEmpty();
     }
 
     @Test

@@ -16,6 +16,8 @@ import org.springframework.context.annotation.Configuration;
 import software.amazon.cloudwatchlogs.emf.config.EnvironmentConfigurationProvider;
 import software.amazon.cloudwatchlogs.emf.environment.Environments;
 import software.amazon.cloudwatchlogs.emf.logger.MetricsLogger;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.ins.backend.metrics.EmfMeterRegistry;
 
 @Slf4j
@@ -32,7 +34,9 @@ public class MetricsConfig {
     EmfMeterRegistry emfRegistry =
         new EmfMeterRegistry(namespace, step, Clock.SYSTEM, MetricsLogger::new);
     emfRegistry.start(new NamedThreadFactory("emf-meter-registry"));
-    log.info("Publishing metrics to CloudWatch namespace {} every {}", namespace, step);
+    LogFields.withTenantMessage(
+            log.atInfo(), NamedValuesText.of("namespace", namespace, "step", step))
+        .log("Publishing metrics to CloudWatch");
     return emfRegistry;
   }
 
@@ -47,7 +51,10 @@ public class MetricsConfig {
 
   @Bean
   TimedAspect timedAspect(MeterRegistry meterRegistry) {
-    log.debug("Creating TimedAspect for {}", meterRegistry.getClass().getSimpleName());
+    LogFields.withTenantMessage(
+            log.atDebug(),
+            NamedValuesText.of("meterRegistry", meterRegistry.getClass().getSimpleName()))
+        .log("Creating TimedAspect");
     return new TimedAspect(meterRegistry);
   }
 
@@ -62,6 +69,7 @@ public class MetricsConfig {
     }
     EnvironmentConfigurationProvider.getConfig()
         .setEnvironmentOverride(Environments.valueOf(environment));
-    log.info("Writing metrics to the {} EMF environment", environment);
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("environment", environment))
+        .log("Writing metrics to the EMF environment");
   }
 }

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -15,6 +16,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.GenericMessage;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
 
 class NotificationErrorHandlerTest {
 
@@ -24,15 +26,17 @@ class NotificationErrorHandlerTest {
     @Test
     void handle_logsAggregateIdMessageIdAndThrowable_whenNonRetryable() {
         Message<Object> message = new GenericMessage<>("body",
-            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER, "agg-1"));
+            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
+                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
         var ex = new SqsNonRetryableException("poison");
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, ex));
 
         assertThat(events).singleElement().satisfies(event -> {
-            assertThat(event.getFormattedMessage())
-                .contains("aggregateId=agg-1")
-                .contains("messageId=" + message.getHeaders().getId());
+            assertThat(event.getFormattedMessage()).isEqualTo("Non-retryable error, message will be deleted");
+            assertThat(keyValues(event))
+                .containsEntry("event.reference", "agg-1")
+                .containsEntry("tenant.message", "messageId " + message.getHeaders().getId());
             assertThat(event.getThrowableProxy().getMessage()).isEqualTo("poison");
         });
     }

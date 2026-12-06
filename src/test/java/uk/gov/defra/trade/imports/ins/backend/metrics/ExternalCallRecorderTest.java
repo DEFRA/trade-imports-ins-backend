@@ -2,6 +2,7 @@ package uk.gov.defra.trade.imports.ins.backend.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertThrowable;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.MONGODB_FIND;
@@ -76,7 +77,7 @@ class ExternalCallRecorderTest {
             ExternalCallRecorder.class, () -> recorder.recordSuccess(SQS_RECEIVE_MESSAGE, Duration.ofMillis(2)));
 
     ILoggingEvent line =
-        assertOneLine(lines, Level.INFO, "External call sqs/receive-message success in 2 ms");
+        assertOneLine(lines, Level.INFO, "External call completed");
     assertThat(keyValues(line))
         .containsEntry("event.category", "external-call")
         .containsEntry("event.action", "sqs/receive-message")
@@ -85,7 +86,7 @@ class ExternalCallRecorderTest {
   }
 
   @Test
-  void recordFailure_shouldLogOneWarnLineWithTheErrorTypeAndMessageButNoStackTrace() {
+  void recordFailure_shouldLogOneWarnLineCarryingTheCause() {
     IllegalStateException cause = new IllegalStateException("The collection does not exist");
 
     List<ILoggingEvent> lines =
@@ -94,13 +95,11 @@ class ExternalCallRecorderTest {
             () -> recorder.recordFailure(MONGODB_FIND, Duration.ofMillis(4), cause));
 
     ILoggingEvent line =
-        assertOneLine(lines, Level.WARN, "External call mongodb/find failure in 4 ms");
+        assertOneLine(lines, Level.WARN, "External call completed");
     assertThat(keyValues(line))
         .containsEntry("event.action", "mongodb/find")
-        .containsEntry("event.outcome", "failure")
-        .containsEntry("error.type", "java.lang.IllegalStateException")
-        .containsEntry("error.message", "The collection does not exist");
-    assertThat(line.getThrowableProxy()).isNull();
+        .containsEntry("event.outcome", "failure");
+    assertThrowable(line, "java.lang.IllegalStateException", "The collection does not exist");
   }
 
   @Test

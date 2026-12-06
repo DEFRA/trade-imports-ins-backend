@@ -44,8 +44,12 @@ public class NotificationSqsListener {
     }
 
     private void handle(String body, String aggregateId, String receiveCount) {
-        log.info("Received notification event: aggregateId={}, receiveCount={}, bodyLength={}",
-            aggregateId, receiveCount, body != null ? body.length() : 0);
+        NotificationLogFields.withNotification(
+                log.atInfo(),
+                aggregateId,
+                "receiveCount", receiveCount,
+                "bodyLength", body != null ? body.length() : 0)
+            .log("Received notification event");
 
         if (aggregateId == null || aggregateId.isBlank()) {
             throw new SqsNonRetryableException("Missing or blank MESSAGE_GROUP_ID: " + aggregateId);
@@ -66,7 +70,8 @@ public class NotificationSqsListener {
         OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() ->
             new SqsNonRetryableException("Unrecognised eventType=" + eventType + " for aggregateId=" + aggregateId));
 
-        log.debug("Processing eventType={} aggregateId={}", resolved, aggregateId);
+        NotificationLogFields.withNotification(log.atDebug(), aggregateId, "eventType", resolved)
+            .log("Processing notification event");
         switch (upsertService.upsert(parsedBody)) {
             case STORED -> messageMetrics.recordProcessed();
             case SKIPPED_STALE -> messageMetrics.recordSkipped();

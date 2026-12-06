@@ -5,6 +5,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.Ordered;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
@@ -44,7 +46,9 @@ public class TrustStoreConfiguration {
             SSLContext sslContext = SSLContext.getInstance("TLS");
             sslContext.init(null, new TrustManager[]{combinedTrustManager}, new SecureRandom());
 
-            log.info("Custom SSL context initialized with {} custom certificate(s)", cert == null ? 0 : 1);
+            LogFields.withTenantMessage(
+                    log.atInfo(), NamedValuesText.of("customCertificates", cert == null ? 0 : 1))
+                .log("Custom SSL context initialized");
 
             return sslContext;
 
@@ -77,7 +81,9 @@ public class TrustStoreConfiguration {
 
         customKeyStore.setCertificateEntry(CUSTOM_CERTIFICATE_ALIAS, cert);
 
-        log.debug("Added certificate to custom trust store: {}", CUSTOM_CERTIFICATE_ALIAS);
+        LogFields.withTenantMessage(
+                log.atDebug(), NamedValuesText.of("alias", CUSTOM_CERTIFICATE_ALIAS))
+            .log("Added certificate to custom trust store");
 
         TrustManagerFactory customTmf = TrustManagerFactory.getInstance(
             TrustManagerFactory.getDefaultAlgorithm()

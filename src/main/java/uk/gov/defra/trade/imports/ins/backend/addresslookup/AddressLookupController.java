@@ -52,11 +52,11 @@ class AddressLookupController {
                 HttpStatus.BAD_REQUEST, "Give either postcode or find, not both");
         }
         if (StringUtils.hasText(find)) {
-            log.info("GET /address-lookup, searching find={}", find);
+            log.info("Searching address lookup");
             return addressLookupClient.lookupByFind(find);
         }
         String term = StringUtils.hasText(postcode) ? postcode : properties.defaultPostcode();
-        log.info("GET /address-lookup, searching postcode={}", term);
+        log.info("Searching address lookup");
         return addressLookupClient.lookupByPostcode(term);
     }
 
