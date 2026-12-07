@@ -110,7 +110,7 @@ public class NotificationUpsertService {
         }
 
         NotificationLogFields.withNotification(
-                log.atInfo(), aggregateId, "aggregateVersion", incomingVersion)
+                log.atInfo(), aggregateId, AGGREGATE_VERSION, incomingVersion)
             .log("Upserted aggregated notification");
         return Outcome.STORED;
     }
@@ -131,7 +131,7 @@ public class NotificationUpsertService {
         commodity = text(firstTradeLine.path("commonName"));
         if (commodity != null) {
             NotificationLogFields.withNotification(
-                    log.atInfo(), aggregateId, "aggregateVersion", incomingVersion)
+                    log.atInfo(), aggregateId, AGGREGATE_VERSION, incomingVersion)
                 .log("No trade-line description, dashboard commodity taken from commonName");
         }
         return commodity;
