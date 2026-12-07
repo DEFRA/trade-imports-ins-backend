@@ -14,6 +14,8 @@ import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 @Slf4j
 class AddressLookupClient {
 
+    private static final String SEARCHED_BY = "searchedBy";
+
     private final RestClient restClient;
     private final AddressLookupProperties properties;
     private final AddressLookupMapper mapper;
@@ -59,7 +61,7 @@ class AddressLookupClient {
             LogFields.withTenantMessage(
                     log.atInfo(),
                     NamedValuesText.of(
-                        "searchedBy", mode.parameterName(),
+                        SEARCHED_BY, mode.parameterName(),
                         "outcome", response.outcome(),
                         "results", response.returnedResults(),
                         "elapsedMs", System.currentTimeMillis() - start))
@@ -67,21 +69,21 @@ class AddressLookupClient {
             return response.withTimings(LookupTimingsRecorder.finish());
         } catch (ResourceAccessException ex) {
             LogFields.withTenantMessage(
-                    log.atWarn(), NamedValuesText.of("searchedBy", mode.parameterName()))
+                    log.atWarn(), NamedValuesText.of(SEARCHED_BY, mode.parameterName()))
                 .setCause(ex)
                 .log("Address lookup timed out or was unreachable");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.TIMEOUT)
                 .withTimings(LookupTimingsRecorder.finish());
         } catch (OAuth2AuthorizationException ex) {
             LogFields.withTenantMessage(
-                    log.atWarn(), NamedValuesText.of("searchedBy", mode.parameterName()))
+                    log.atWarn(), NamedValuesText.of(SEARCHED_BY, mode.parameterName()))
                 .setCause(ex)
                 .log("Address lookup token exchange failed");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.TOKEN_FAILED)
                 .withTimings(LookupTimingsRecorder.finish());
         } catch (SdkException ex) {
             LogFields.withTenantMessage(
-                    log.atWarn(), NamedValuesText.of("searchedBy", mode.parameterName()))
+                    log.atWarn(), NamedValuesText.of(SEARCHED_BY, mode.parameterName()))
                 .setCause(ex)
                 .log("Address lookup could not mint an STS assertion");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.STS_FAILED)

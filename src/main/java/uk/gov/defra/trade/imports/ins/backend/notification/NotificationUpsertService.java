@@ -103,7 +103,7 @@ public class NotificationUpsertService {
             NotificationLogFields.withNotification(
                     log.atInfo(),
                     aggregateId,
-                    "aggregateVersion", incomingVersion,
+                    AGGREGATE_VERSION, incomingVersion,
                     "storedAggregateVersion", storedVersion(aggregateId))
                 .log("Skipped stale event");
             return Outcome.SKIPPED_STALE;
