@@ -2,10 +2,13 @@ package uk.gov.defra.trade.imports.ins.backend.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope.DEFAULT_AGGREGATE_ID;
@@ -70,11 +73,11 @@ class NotificationSqsListenerTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("refusedMessages")
-    void receive_throwsNonRetryable_storesNothing_andLeavesTheProcessedCountAtZero_whenTheMessageIsRefused(
+    void receive_throwsNonRetryableWithFixedText_storesNothing_andLeavesTheProcessedCountAtZero_whenTheMessageIsRefused(
             String refusal, String body, String aggregateId, String expectedMessage) {
         assertThatThrownBy(() -> listener.receive(body, aggregateId, "1", null, MESSAGE_ID))
             .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining(expectedMessage);
+            .hasMessage(expectedMessage);
 
         verifyNoInteractions(mongoTemplate);
         assertThat(processedCount()).isZero();
@@ -82,12 +85,25 @@ class NotificationSqsListenerTest {
 
     private static Stream<Arguments> refusedMessages() {
         return Stream.of(
-            Arguments.of("unknown event type", eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "Unrecognised eventType"),
             Arguments.of("blank body", "", DEFAULT_AGGREGATE_ID, "Empty message body"),
             Arguments.of("null body", null, DEFAULT_AGGREGATE_ID, "Empty message body"),
-            Arguments.of("invalid JSON", "not json {{", DEFAULT_AGGREGATE_ID, "not valid JSON"),
-            Arguments.of("blank aggregate id", notificationEdited(), "", "MESSAGE_GROUP_ID"),
-            Arguments.of("null aggregate id", notificationEdited(), null, "MESSAGE_GROUP_ID"));
+            Arguments.of("invalid JSON", "not json {{", DEFAULT_AGGREGATE_ID, "Message body is not valid JSON"),
+            Arguments.of("unrecognised event type", eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "Unrecognised eventType"),
+            Arguments.of("blank aggregate id", notificationEdited(), "", "Missing or blank MESSAGE_GROUP_ID"),
+            Arguments.of("null aggregate id", notificationEdited(), null, "Missing or blank MESSAGE_GROUP_ID"));
+    }
+
+    @Test
+    void receive_logsTheUnrecognisedEventType_whenTheEventTypeIsUnknown() {
+        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.WARN, () -> assertThatThrownBy(
+                () -> listener.receive(eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID))
+            .isInstanceOf(SqsNonRetryableException.class));
+
+        ILoggingEvent line = assertOneLine(lines, Level.WARN, "Refused message with an unrecognised eventType");
+        assertThat(keyValues(line))
+            .containsOnly(
+                entry("event.reference", DEFAULT_AGGREGATE_ID),
+                entry("tenant.message", "eventType uk.gov.defra.imports.notification.UnknownEvent"));
     }
 
     @Test

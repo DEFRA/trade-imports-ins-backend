@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
@@ -50,7 +50,7 @@ class NotificationErrorHandlerTest {
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, ex));
 
         assertThat(events).singleElement()
-            .satisfies(event -> assertThat(event.getMDCPropertyMap()).containsEntry(MDC_TRACE_ID, "correlation-1"));
+            .satisfies(event -> assertThat(event.getMDCPropertyMap()).containsEntry(TRACE_ID, "correlation-1"));
     }
 
     @Test
@@ -63,7 +63,7 @@ class NotificationErrorHandlerTest {
 
         assertThat(events).singleElement()
             .satisfies(event -> assertThat(event.getMDCPropertyMap())
-                .containsEntry(MDC_TRACE_ID, message.getHeaders().getId().toString()));
+                .containsEntry(TRACE_ID, message.getHeaders().getId().toString()));
     }
 
     @Test

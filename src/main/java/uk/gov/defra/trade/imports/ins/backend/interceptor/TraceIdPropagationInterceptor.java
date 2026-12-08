@@ -1,6 +1,6 @@
 package uk.gov.defra.trade.imports.ins.backend.interceptor;
 
-import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
 
 import java.io.IOException;
 import org.slf4j.MDC;
@@ -23,7 +23,7 @@ public class TraceIdPropagationInterceptor implements ClientHttpRequestIntercept
   @Override
   public ClientHttpResponse intercept(
       HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
-    String traceId = MDC.get(MDC_TRACE_ID);
+    String traceId = MDC.get(TRACE_ID);
     if (traceId != null && !traceId.isBlank()) {
       request.getHeaders().set(headerName, traceId);
     }

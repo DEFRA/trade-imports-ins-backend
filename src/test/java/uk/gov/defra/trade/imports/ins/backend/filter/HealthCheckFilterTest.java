@@ -7,6 +7,7 @@ import ch.qos.logback.classic.spi.LoggingEvent;
 import ch.qos.logback.core.spi.FilterReply;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 
 class HealthCheckFilterTest {
 
@@ -28,13 +29,13 @@ class HealthCheckFilterTest {
   }
 
   @Test
-  void decide_shouldIgnoreTheOldFlatUrlKey() {
+  void decide_shouldStayNeutral_whenTheHealthPathIsUnderAnotherKey() {
     assertThat(filter.decide(eventWithMdc(Map.of("url.full", "http://localhost/health"))))
         .isEqualTo(FilterReply.NEUTRAL);
   }
 
   private static ILoggingEvent eventForPath(String path) {
-    return eventWithMdc(Map.of(RequestTracingFilter.MDC_URL_PATH, path));
+    return eventWithMdc(Map.of(LogFields.URL_PATH, path));
   }
 
   private static ILoggingEvent eventWithMdc(Map<String, String> mdc) {

@@ -52,23 +52,26 @@ public class NotificationSqsListener {
             .log("Received notification event");
 
         if (aggregateId == null || aggregateId.isBlank()) {
-            throw new SqsNonRetryableException("Missing or blank MESSAGE_GROUP_ID: " + aggregateId);
+            throw new SqsNonRetryableException("Missing or blank MESSAGE_GROUP_ID");
         }
 
         if (body == null || body.isBlank()) {
-            throw new SqsNonRetryableException("Empty message body for aggregateId=" + aggregateId);
+            throw new SqsNonRetryableException("Empty message body");
         }
 
         JsonNode parsedBody;
         try {
             parsedBody = objectMapper.readTree(body);
         } catch (JsonProcessingException e) {
-            throw new SqsNonRetryableException("Message body is not valid JSON for aggregateId=" + aggregateId, e);
+            throw new SqsNonRetryableException("Message body is not valid JSON", e);
         }
 
         String eventType = parsedBody.path("eventType").asText();
-        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() ->
-            new SqsNonRetryableException("Unrecognised eventType=" + eventType + " for aggregateId=" + aggregateId));
+        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() -> {
+            NotificationLogFields.withNotification(log.atWarn(), aggregateId, "eventType", eventType)
+                .log("Refused message with an unrecognised eventType");
+            return new SqsNonRetryableException("Unrecognised eventType");
+        });
 
         NotificationLogFields.withNotification(log.atDebug(), aggregateId, "eventType", resolved)
             .log("Processing notification event");

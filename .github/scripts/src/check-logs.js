@@ -1,10 +1,10 @@
 import { createPipeline } from '@defra/cdp-log-pipeline'
 
 const topLevelKeysOf = (text) => {
-  const JSON_TOKENS = /"(?:[^"\\]|\\.)*"|[{}[\]:]/g
+  const JSON_TOKENS = /"(?:[^"\\]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*"|[{}[\]:]/g
   const OPENERS = new Set(['{', '['])
   const CLOSERS = new Set(['}', ']'])
-  const tokens = text.match(JSON_TOKENS)
+  const tokens = text.match(JSON_TOKENS) ?? []
   let depth = 0
   const keys = []
   tokens.forEach((token, index) => {
