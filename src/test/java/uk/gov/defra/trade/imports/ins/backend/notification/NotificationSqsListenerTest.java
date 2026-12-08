@@ -3,7 +3,6 @@ package uk.gov.defra.trade.imports.ins.backend.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
@@ -96,13 +96,16 @@ class NotificationSqsListenerTest {
 
     @Test
     void receive_logsTheUnrecognisedEventType_whenTheEventTypeIsUnknown() {
-        List<ILoggingEvent> lines = loggedBy(
-            NotificationSqsListener.class,
-            Level.WARN,
-            () -> assertThrows(
-                SqsNonRetryableException.class,
-                () -> listener.receive(eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID)));
+        AtomicReference<SqsNonRetryableException> refused = new AtomicReference<>();
+        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.WARN, () -> {
+            try {
+                listener.receive(eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID);
+            } catch (SqsNonRetryableException expected) {
+                refused.set(expected);
+            }
+        });
 
+        assertThat(refused.get()).isNotNull().hasMessage("Unrecognised eventType");
         ILoggingEvent line = assertOneLine(lines, Level.WARN, "Refused message with an unrecognised eventType");
         assertThat(keyValues(line))
             .containsOnly(
