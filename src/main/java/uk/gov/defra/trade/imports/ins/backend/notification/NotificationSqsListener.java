@@ -20,6 +20,7 @@ import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 public class NotificationSqsListener {
 
     public static final String CORRELATION_ID_ATTRIBUTE = "correlationId";
+    private static final String EVENT_TYPE = "eventType";
 
     private final ObjectMapper objectMapper;
     private final NotificationUpsertService upsertService;
@@ -66,14 +67,14 @@ public class NotificationSqsListener {
             throw new SqsNonRetryableException("Message body is not valid JSON", e);
         }
 
-        String eventType = parsedBody.path("eventType").asText();
+        String eventType = parsedBody.path(EVENT_TYPE).asText();
         OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() -> {
-            NotificationLogFields.withNotification(log.atWarn(), aggregateId, "eventType", eventType)
+            NotificationLogFields.withNotification(log.atWarn(), aggregateId, EVENT_TYPE, eventType)
                 .log("Refused message with an unrecognised eventType");
             return new SqsNonRetryableException("Unrecognised eventType");
         });
 
-        NotificationLogFields.withNotification(log.atDebug(), aggregateId, "eventType", resolved)
+        NotificationLogFields.withNotification(log.atDebug(), aggregateId, EVENT_TYPE, resolved)
             .log("Processing notification event");
         switch (upsertService.upsert(parsedBody)) {
             case STORED -> messageMetrics.recordProcessed();

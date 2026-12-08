@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.ins.backend.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -95,9 +96,14 @@ class NotificationSqsListenerTest {
 
     @Test
     void receive_logsTheUnrecognisedEventType_whenTheEventTypeIsUnknown() {
-        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.WARN, () -> assertThatThrownBy(
-                () -> listener.receive(eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID))
-            .isInstanceOf(SqsNonRetryableException.class));
+        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.WARN, () -> {
+            try {
+                listener.receive(eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID);
+                fail("expected SqsNonRetryableException");
+            } catch (SqsNonRetryableException expected) {
+                assertThat(expected).hasMessage("Unrecognised eventType");
+            }
+        });
 
         ILoggingEvent line = assertOneLine(lines, Level.WARN, "Refused message with an unrecognised eventType");
         assertThat(keyValues(line))
