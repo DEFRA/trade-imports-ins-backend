@@ -7,6 +7,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
@@ -124,7 +125,8 @@ class FederatedTokenConfig {
                         "exp", claims.path("exp").asText(null)))
                 .log("Entra access token claims");
         } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException ex) {
-            LogFields.withExceptionClass(log.atWarn(), ex)
+            log.atWarn()
+                .setCause(ExceptionWithoutInput.standingInFor(ex))
                 .log("Could not read the Entra access token's claims");
         }
     }

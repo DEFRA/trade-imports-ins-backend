@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 
 @Slf4j
@@ -64,7 +65,8 @@ public class NotificationSqsListener {
         try {
             parsedBody = objectMapper.readTree(body);
         } catch (JsonProcessingException e) {
-            throw new SqsNonRetryableException("Message body is not valid JSON", e);
+            throw new SqsNonRetryableException(
+                "Message body is not valid JSON", ExceptionWithoutInput.standingInFor(e));
         }
 
         String eventType = parsedBody.path(EVENT_TYPE).asText();

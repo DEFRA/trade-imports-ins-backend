@@ -2,6 +2,7 @@ package uk.gov.defra.trade.imports.ins.backend.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -37,6 +38,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
 
@@ -111,6 +113,19 @@ class NotificationSqsListenerTest {
             .containsOnly(
                 entry("event.reference", DEFAULT_AGGREGATE_ID),
                 entry("tenant.message", "eventType uk.gov.defra.imports.notification.UnknownEvent"));
+    }
+
+    @Test
+    void receive_usesTheStandInCauseWithoutTheBody_whenTheBodyIsNotValidJson() {
+        SqsNonRetryableException thrown = catchThrowableOfType(SqsNonRetryableException.class,
+            () -> listener.receive("Alice Example, 1 High Street", DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID));
+
+        assertThat(thrown.getMessage()).isEqualTo("Message body is not valid JSON");
+        assertThat(thrown.getCause())
+            .isInstanceOf(ExceptionWithoutInput.class)
+            .hasMessage("Exception whose message can quote its input: com.fasterxml.jackson.core.JsonParseException")
+            .hasNoCause();
+        assertThat(thrown.getCause().getMessage()).doesNotContain("Alice").doesNotContain("High Street");
     }
 
     @Test

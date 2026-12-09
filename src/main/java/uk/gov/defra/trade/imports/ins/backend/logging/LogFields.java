@@ -34,22 +34,4 @@ public final class LogFields {
       LoggingEventBuilder line, String tenantMessage) {
     return tenantMessage == null ? line : line.addKeyValue(TENANT_MESSAGE, tenantMessage);
   }
-
-  /**
-   * Adds the exception's class name, then the other named values, to the line as its tenant
-   * message. The exception's own message is left out because it can quote input.
-   *
-   * @param line the line to add the tenant message to
-   * @param ex the exception whose class the line names
-   * @param otherNamedValues alternating names and values, as {@link NamedValuesText#of} takes them
-   * @return the line with its tenant message
-   */
-  public static LoggingEventBuilder withExceptionClass(
-      LoggingEventBuilder line, Throwable ex, Object... otherNamedValues) {
-    Object[] namedValues = new Object[otherNamedValues.length + 2];
-    namedValues[0] = "exception";
-    namedValues[1] = ex.getClass().getSimpleName();
-    System.arraycopy(otherNamedValues, 0, namedValues, 2, otherNamedValues.length);
-    return withTenantMessage(line, NamedValuesText.of(namedValues));
-  }
 }

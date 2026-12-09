@@ -1,11 +1,17 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 
 /**
  * Unit-tests {@link AddressLookupMapper} directly, for the lookup's own quirks — the responses it
@@ -76,9 +82,19 @@ class AddressLookupMapperTest {
 
     @Test
     void map_shouldReturnFailed_for200WhoseJsonIsMalformed() {
-        AddressLookupResponse response = mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ not json");
+        List<ILoggingEvent> lines = loggedBy(AddressLookupMapper.class, Level.WARN, () -> {
+            AddressLookupResponse response =
+                mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ Alice Example");
+            assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.NON_JSON_200);
+        });
 
-        assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.NON_JSON_200);
+        ILoggingEvent line = assertOneLine(
+            lines, Level.WARN, "Address lookup returned a 200 that did not parse as the expected shape");
+        assertThat(line.getThrowableProxy().getClassName())
+            .isEqualTo(ExceptionWithoutInput.class.getName());
+        assertThat(line.getThrowableProxy().getMessage())
+            .doesNotContain("Alice");
+        assertThat(line.getThrowableProxy().getCause()).isNull();
     }
 
     @Test
