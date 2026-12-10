@@ -1,17 +1,18 @@
-package uk.gov.defra.trade.imports.ins.backend.filter;
+package uk.gov.defra.trade.imports.ins.backend.logging;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.LoggingEvent;
 import ch.qos.logback.core.spi.FilterReply;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 
-class HealthCheckFilterTest {
+class HealthCheckLogFilterTest {
 
-  private final HealthCheckFilter filter = new HealthCheckFilter();
+  private final HealthCheckLogFilter filter = new HealthCheckLogFilter();
 
   @Test
   void decide_shouldDeny_whenTheRequestPathIsTheHealthCheck() {
@@ -32,6 +33,14 @@ class HealthCheckFilterTest {
   void decide_shouldStayNeutral_whenTheHealthPathIsUnderAnotherKey() {
     assertThat(filter.decide(eventWithMdc(Map.of("url.full", "http://localhost/health"))))
         .isEqualTo(FilterReply.NEUTRAL);
+  }
+
+  @Test
+  void decide_shouldStayNeutral_whenTheLineHasNoMdc() {
+    ILoggingEvent event = mock(ILoggingEvent.class);
+    when(event.getMDCPropertyMap()).thenReturn(null);
+
+    assertThat(filter.decide(event)).isEqualTo(FilterReply.NEUTRAL);
   }
 
   private static ILoggingEvent eventForPath(String path) {
