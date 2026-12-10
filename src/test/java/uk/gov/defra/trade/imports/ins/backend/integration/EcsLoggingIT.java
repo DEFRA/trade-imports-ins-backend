@@ -10,6 +10,7 @@ import ch.qos.logback.classic.Logger;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import uk.gov.defra.trade.imports.ins.backend.filter.RequestTracingFilter;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedConsole;
 
 class EcsLoggingIT extends IntegrationBase {
@@ -68,15 +69,34 @@ class EcsLoggingIT extends IntegrationBase {
     assertThat(console.firstJsonLine(EcsLoggingIT::isRequestLine).has("trace")).isFalse();
   }
 
+  @Test
+  void responseLogging_shouldWriteTheStatusCodeNestedAndNotFlat() throws Exception {
+    CapturedConsole console =
+        consoleWhileLoggerAtDebug(
+            RequestTracingFilter.class.getName(),
+            () -> mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound()));
+
+    JsonNode logJson =
+        console.firstJsonLine(line -> line.path("message").asText().equals("Response sent"));
+
+    assertThat(logJson.path("http").path("response").path("status_code").asInt()).isEqualTo(404);
+    assertThat(logJson.has("http.response.status_code")).isFalse();
+  }
+
   private static CapturedConsole consoleWhileWebLoggerAtDebug(Requests requests) throws Exception {
-    Logger webLogger = (Logger) LoggerFactory.getLogger("org.springframework.web");
-    Level configuredLevel = webLogger.getLevel();
-    webLogger.setLevel(Level.DEBUG);
+    return consoleWhileLoggerAtDebug("org.springframework.web", requests);
+  }
+
+  private static CapturedConsole consoleWhileLoggerAtDebug(String loggerName, Requests requests)
+      throws Exception {
+    Logger logger = (Logger) LoggerFactory.getLogger(loggerName);
+    Level configuredLevel = logger.getLevel();
+    logger.setLevel(Level.DEBUG);
     CapturedConsole console = captureSystemOut();
     try (console) {
       requests.perform();
     } finally {
-      webLogger.setLevel(configuredLevel);
+      logger.setLevel(configuredLevel);
     }
     return console;
   }

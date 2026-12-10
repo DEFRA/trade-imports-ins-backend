@@ -18,6 +18,7 @@ public final class LogFields {
   public static final String EVENT_ACTION = "event.action";
   public static final String EVENT_OUTCOME = "event.outcome";
   public static final String EVENT_DURATION = "event.duration";
+  public static final String HTTP_RESPONSE_STATUS_CODE = "http.response.status_code";
 
   private LogFields() {}
 
