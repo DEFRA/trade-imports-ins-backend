@@ -57,30 +57,30 @@ public final class CapturedLogs {
   }
 
   public static ILoggingEvent assertOneLine(
-      List<ILoggingEvent> lines, Level level, String formattedMessage) {
-    assertThat(lines).hasSize(1);
-    ILoggingEvent line = lines.getFirst();
-    assertThat(line.getLevel()).isEqualTo(level);
-    assertThat(line.getFormattedMessage()).isEqualTo(formattedMessage);
-    return line;
+      List<ILoggingEvent> events, Level level, String formattedMessage) {
+    assertThat(events).hasSize(1);
+    ILoggingEvent event = events.getFirst();
+    assertThat(event.getLevel()).isEqualTo(level);
+    assertThat(event.getFormattedMessage()).isEqualTo(formattedMessage);
+    return event;
   }
 
   public record LoggedLine(String message, String reference, String tenantMessage) {}
 
-  public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> lines) {
-    return lines.stream().map(CapturedLogs::loggedLine).toList();
+  public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> events) {
+    return events.stream().map(CapturedLogs::loggedLine).toList();
   }
 
-  public static void assertThrowable(ILoggingEvent line, String className, String message) {
-    assertThat(line.getThrowableProxy()).isNotNull();
-    assertThat(line.getThrowableProxy().getClassName()).isEqualTo(className);
-    assertThat(line.getThrowableProxy().getMessage()).isEqualTo(message);
+  public static void assertThrowable(ILoggingEvent event, String className, String message) {
+    assertThat(event.getThrowableProxy()).isNotNull();
+    assertThat(event.getThrowableProxy().getClassName()).isEqualTo(className);
+    assertThat(event.getThrowableProxy().getMessage()).isEqualTo(message);
   }
 
-  private static LoggedLine loggedLine(ILoggingEvent line) {
-    Map<String, Object> keyValues = keyValues(line);
+  private static LoggedLine loggedLine(ILoggingEvent event) {
+    Map<String, Object> keyValues = keyValues(event);
     return new LoggedLine(
-        line.getFormattedMessage(),
+        event.getFormattedMessage(),
         textOf(keyValues.get("event.reference")),
         textOf(keyValues.get("tenant.message")));
   }
