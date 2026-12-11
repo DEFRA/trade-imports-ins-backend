@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.ins.backend.metrics;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
@@ -103,7 +104,9 @@ class AwsCallRecorderTest {
             "External call failure with no start time recorded");
     assertThat(keyValues(line))
         .containsEntry("event.action", "sqs/receive-message")
+        .containsEntry("event.outcome", "failure")
         .doesNotContainKey("event.duration");
+    assertCause(line, SqsException.class, "The queue does not exist");
   }
 
   private static ExecutionAttributes attributesFor(String action) {
