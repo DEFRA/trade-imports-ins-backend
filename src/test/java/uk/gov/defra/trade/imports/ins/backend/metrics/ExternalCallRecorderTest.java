@@ -77,7 +77,7 @@ class ExternalCallRecorderTest {
             ExternalCallRecorder.class, () -> recorder.recordSuccess(SQS_RECEIVE_MESSAGE, Duration.ofMillis(2)));
 
     ILoggingEvent line =
-        assertOneLine(lines, Level.INFO, "External call completed");
+        assertOneLine(lines, Level.INFO, "External call succeeded");
     assertThat(keyValues(line))
         .containsEntry("event.category", "external-call")
         .containsEntry("event.action", "sqs/receive-message")
@@ -95,7 +95,7 @@ class ExternalCallRecorderTest {
             () -> recorder.recordFailure(MONGODB_FIND, Duration.ofMillis(4), cause));
 
     ILoggingEvent line =
-        assertOneLine(lines, Level.WARN, "External call completed");
+        assertOneLine(lines, Level.WARN, "External call failed");
     assertThat(keyValues(line))
         .containsEntry("event.action", "mongodb/find")
         .containsEntry("event.outcome", "failure");

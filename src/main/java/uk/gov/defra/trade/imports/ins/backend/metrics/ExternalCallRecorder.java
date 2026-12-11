@@ -76,7 +76,7 @@ public class ExternalCallRecorder {
   public void recordSuccess(ExternalCall call, Duration elapsed) {
     durationOf(call).record(elapsed);
     failureOf(call).record(0);
-    logCall(Level.INFO, call, "success", elapsed, null);
+    logCall(Level.INFO, call, "success", elapsed, null, "External call succeeded");
     lastCallOutcomes.recordSuccess(call.dependency());
   }
 
@@ -90,7 +90,7 @@ public class ExternalCallRecorder {
   public void recordFailure(ExternalCall call, Duration elapsed, Throwable cause) {
     durationOf(call).record(elapsed);
     failureOf(call).record(1);
-    logCall(Level.WARN, call, "failure", elapsed, cause);
+    logCall(Level.WARN, call, "failure", elapsed, cause, "External call failed");
     lastCallOutcomes.recordFailure(call.dependency());
   }
 
@@ -124,11 +124,16 @@ public class ExternalCallRecorder {
   }
 
   private static void logCall(
-      Level level, ExternalCall call, String outcome, Duration elapsed, Throwable cause) {
+      Level level,
+      ExternalCall call,
+      String outcome,
+      Duration elapsed,
+      Throwable cause,
+      String message) {
     String action = actionOf(call);
     eventLine(level, action, outcome, cause)
         .addKeyValue(LogFields.EVENT_DURATION, elapsed.toNanos())
-        .log("External call completed");
+        .log(message);
   }
 
   private static LoggingEventBuilder eventLine(
