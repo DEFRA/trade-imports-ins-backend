@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.support.ProblemDetailsFactory;
 
 import java.net.URI;
@@ -38,7 +39,7 @@ public class GlobalExceptionHandler {
    */
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ProblemDetail handleValidationException(MethodArgumentNotValidException ex) {
-    log.atWarn().setCause(ex).log("Validation error");
+    log.atWarn().setCause(ExceptionWithoutInput.standingInFor(ex)).log("Validation error");
 
     ProblemDetail problemDetail = ProblemDetailsFactory.problemDetail(
         HttpStatus.BAD_REQUEST, TYPE_VALIDATION_ERROR, "Validation Error", VALIDATION_DETAIL);

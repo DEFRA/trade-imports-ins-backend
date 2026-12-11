@@ -4,9 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertCause;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.asWrittenByEcsEncoder;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.Level;
@@ -29,6 +28,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 
 class GlobalExceptionHandlerTest {
 
@@ -310,6 +310,25 @@ class GlobalExceptionHandlerTest {
         try {
             // Create a real MethodParameter with an actual method to avoid NullPointerException
             Method testMethod = this.getClass().getDeclaredMethod("setUp");
+    @Test
+    void handleValidationException_shouldLogTheStandInAndNoRejectedValue() {
+        MethodArgumentNotValidException exception = createValidationException(
+            new FieldError(
+                "notification", "origin", "rejected-origin-value", false, null, null, "must not be null"));
+
+        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+            loggedBy(GlobalExceptionHandler.class, Level.WARN,
+                () -> exceptionHandler.handleValidationException(exception)),
+            Level.WARN,
+            "Validation error",
+            Map.of(),
+            ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: "
+                + MethodArgumentNotValidException.class.getName());
+
+        assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-origin-value");
+    }
+
             MethodParameter methodParameter = new MethodParameter(testMethod, -1);
 
             BindingResult bindingResult = mock(BindingResult.class);
