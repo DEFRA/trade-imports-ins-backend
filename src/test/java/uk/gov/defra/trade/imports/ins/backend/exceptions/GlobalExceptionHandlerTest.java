@@ -244,9 +244,13 @@ class GlobalExceptionHandlerTest {
         List<ILoggingEvent> lines = loggedBy(
             GlobalExceptionHandler.class, () -> exceptionHandler.handleException(exception));
 
-        ILoggingEvent line = assertOneLine(lines, Level.ERROR, "Unexpected error");
-        assertCause(line, RuntimeException.class, "database down");
-        assertThat(keyValues(line)).isEmpty();
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.ERROR,
+            "Unexpected error",
+            Map.of(),
+            RuntimeException.class,
+            "database down");
     }
 
     @Test
@@ -306,10 +310,6 @@ class GlobalExceptionHandlerTest {
         return new ConstraintViolationException(Set.of(violation));
     }
 
-    private MethodArgumentNotValidException createValidationException(FieldError... fieldErrors) {
-        try {
-            // Create a real MethodParameter with an actual method to avoid NullPointerException
-            Method testMethod = this.getClass().getDeclaredMethod("setUp");
     @Test
     void handleValidationException_shouldLogTheStandInAndNoRejectedValue() {
         MethodArgumentNotValidException exception = createValidationException(
@@ -329,6 +329,10 @@ class GlobalExceptionHandlerTest {
         assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-origin-value");
     }
 
+    private MethodArgumentNotValidException createValidationException(FieldError... fieldErrors) {
+        try {
+            // Create a real MethodParameter with an actual method to avoid NullPointerException
+            Method testMethod = this.getClass().getDeclaredMethod("setUp");
             MethodParameter methodParameter = new MethodParameter(testMethod, -1);
 
             BindingResult bindingResult = mock(BindingResult.class);

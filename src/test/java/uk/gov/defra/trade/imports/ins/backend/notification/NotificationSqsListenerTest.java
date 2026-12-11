@@ -3,13 +3,11 @@ package uk.gov.defra.trade.imports.ins.backend.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
-import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope.DEFAULT_AGGREGATE_ID;
@@ -21,6 +19,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -108,11 +107,13 @@ class NotificationSqsListenerTest {
         });
 
         assertThat(refused.get()).isNotNull().hasMessage("Unrecognised eventType");
-        ILoggingEvent line = assertOneLine(lines, Level.WARN, "Refused message with an unrecognised eventType");
-        assertThat(keyValues(line))
-            .containsOnly(
-                entry("event.reference", DEFAULT_AGGREGATE_ID),
-                entry("tenant.message", "eventType uk.gov.defra.imports.notification.UnknownEvent"));
+        assertOneLineWithFields(
+            lines,
+            Level.WARN,
+            "Refused message with an unrecognised eventType",
+            Map.of(
+                "event.reference", DEFAULT_AGGREGATE_ID,
+                "tenant.message", "eventType uk.gov.defra.imports.notification.UnknownEvent"));
     }
 
     @Test

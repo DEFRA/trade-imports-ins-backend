@@ -5,9 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.awspring.cloud.sqs.listener.SqsHeaders;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -32,13 +33,15 @@ class NotificationErrorHandlerTest {
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, ex));
 
-        assertThat(events).singleElement().satisfies(event -> {
-            assertThat(event.getFormattedMessage()).isEqualTo("Non-retryable error, message will be deleted");
-            assertThat(keyValues(event))
-                .containsEntry("event.reference", "agg-1")
-                .containsEntry("tenant.message", "messageId " + message.getHeaders().getId());
-            assertThat(event.getThrowableProxy().getMessage()).isEqualTo("poison");
-        });
+        assertOneLineWithFieldsAndCause(
+            events,
+            Level.ERROR,
+            "Non-retryable error, message will be deleted",
+            Map.of(
+                "event.reference", "agg-1",
+                "tenant.message", "messageId " + message.getHeaders().getId()),
+            SqsNonRetryableException.class,
+            "poison");
     }
 
     @Test
