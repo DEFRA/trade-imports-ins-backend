@@ -175,4 +175,3 @@ coverage.xml
 Claude.md
 
 .github/scripts/node_modules/
-!.github/scripts/test/fixtures/**/*.log
