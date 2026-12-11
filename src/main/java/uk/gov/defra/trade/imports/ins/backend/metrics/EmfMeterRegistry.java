@@ -117,7 +117,7 @@ public class EmfMeterRegistry extends StepMeterRegistry {
       try {
         publishReadings(meter, takeReadings(meter));
       } catch (RuntimeException e) {
-        LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("meter", meter.getId()))
+        LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("meter", meter.getId().getName()))
             .setCause(e)
             .log("Could not publish meter");
       }
