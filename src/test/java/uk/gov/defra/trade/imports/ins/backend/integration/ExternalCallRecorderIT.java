@@ -142,7 +142,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
   }
 
   @Test
-  void find_shouldWriteAFailedCallLineWithTheStackTrace_whenTheCommandFails() {
+  void find_shouldWriteAFailedCallLineWithTheThrowablesErrorFields_whenTheCommandFails() {
     CapturedConsole console = captureSystemOut();
     try (console) {
       assertThatExceptionOfType(DataAccessException.class).isThrownBy(this::runFailingFind);
@@ -154,7 +154,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
     assertThat(failedFind.path("error.type").asText())
         .isEqualTo("com.mongodb.MongoCommandException");
     assertThat(failedFind.path("error.message").asText()).contains("$notAnOperator");
-    assertThat(failedFind.path("error.stack_trace").asText()).contains("MongoCommandException");
+    assertThat(failedFind.has("error.stack_trace")).isFalse();
   }
 
   private void runFailingFind() {
