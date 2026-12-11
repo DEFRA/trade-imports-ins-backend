@@ -3,12 +3,11 @@ package uk.gov.defra.trade.imports.ins.backend.metrics;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertCause;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.SQS_RECEIVE_MESSAGE;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.durationSampleCount;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.failureLineFields;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.failureTotal;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.totalDurationMillis;
 
@@ -97,16 +96,11 @@ class AwsCallRecorderTest {
 
     assertThat(failureTotal(meterRegistry, SQS_RECEIVE_MESSAGE)).isEqualTo(1);
     assertThat(durationSampleCount(meterRegistry, SQS_RECEIVE_MESSAGE)).isZero();
-    ILoggingEvent line =
-        assertOneLine(
-            lines,
-            Level.WARN,
-            "External call failure with no start time recorded");
-    assertThat(keyValues(line))
-        .containsEntry("event.action", "sqs/receive-message")
-        .containsEntry("event.outcome", "failure")
-        .doesNotContainKey("event.duration");
-    assertCause(line, SqsException.class, "The queue does not exist");
+    assertOneLineWithFields(
+        lines,
+        Level.WARN,
+        "External call failure with no start time recorded",
+        failureLineFields("sqs/receive-message", CAUSE));
   }
 
   private static ExecutionAttributes attributesFor(String action) {
