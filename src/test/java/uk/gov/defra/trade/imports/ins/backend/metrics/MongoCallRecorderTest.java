@@ -2,8 +2,8 @@ package uk.gov.defra.trade.imports.ins.backend.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertThrowable;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.durationSampleCount;
@@ -98,7 +98,7 @@ class MongoCallRecorderTest {
     ILoggingEvent line =
         assertOneLine(lines, Level.WARN, "External call completed");
     assertThat(keyValues(line)).containsEntry("event.action", "mongodb/insert");
-    assertThrowable(line, "com.mongodb.MongoSocketReadException", "closed");
+    assertCause(line, MongoSocketReadException.class, "closed");
   }
 
   @Test
@@ -135,7 +135,7 @@ class MongoCallRecorderTest {
     assertThat(keyValues(line))
         .containsEntry("event.action", "mongodb/" + commandName)
         .containsEntry("event.outcome", "failure");
-    assertThrowable(line, MongoReplyWriteException.class.getName(), errorMessage);
+    assertCause(line, MongoReplyWriteException.class, errorMessage);
   }
 
   @ParameterizedTest

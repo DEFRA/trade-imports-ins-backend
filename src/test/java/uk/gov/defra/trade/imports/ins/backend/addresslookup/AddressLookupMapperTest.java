@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
@@ -90,10 +91,8 @@ class AddressLookupMapperTest {
 
         ILoggingEvent line = assertOneLine(
             lines, Level.WARN, "Address lookup returned a 200 that did not parse as the expected shape");
-        assertThat(line.getThrowableProxy().getClassName())
-            .isEqualTo(ExceptionWithoutInput.class.getName());
-        assertThat(line.getThrowableProxy().getMessage())
-            .doesNotContain("Alice");
+        assertCause(line, ExceptionWithoutInput.class,
+            "Exception whose message can quote its input: com.fasterxml.jackson.core.JsonParseException");
         assertThat(line.getThrowableProxy().getCause()).isNull();
     }
 

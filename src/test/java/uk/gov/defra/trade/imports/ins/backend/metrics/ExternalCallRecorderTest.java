@@ -1,8 +1,8 @@
 package uk.gov.defra.trade.imports.ins.backend.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertThrowable;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.MONGODB_FIND;
@@ -99,7 +99,7 @@ class ExternalCallRecorderTest {
     assertThat(keyValues(line))
         .containsEntry("event.action", "mongodb/find")
         .containsEntry("event.outcome", "failure");
-    assertThrowable(line, "java.lang.IllegalStateException", "The collection does not exist");
+    assertCause(line, IllegalStateException.class, "The collection does not exist");
   }
 
   @Test
