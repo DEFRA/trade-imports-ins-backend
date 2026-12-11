@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.ins.backend.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.asWrittenByEcsEncoder;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
@@ -30,7 +31,7 @@ class ProxyConfigTest {
         "proxy-user:s3cret-password@proxy.example:3128",
         "http://proxy-user:s3cret@password@proxy.example:3128"
     })
-    void configureProxy_unusableUrlWithCredentials_logsRedactedUrlWithoutCredentialsOrThrowable(String proxyUrl) {
+    void configureProxy_unusableUrlWithCredentials_logsRedactedUrlWithNoPartOfTheUserInfoInTheLine(String proxyUrl) {
         ReflectionTestUtils.setField(proxyConfig, "httpProxy", proxyUrl);
 
         List<ILoggingEvent> events = loggedBy(ProxyConfig.class, proxyConfig::configureProxy);
@@ -44,7 +45,10 @@ class ProxyConfigTest {
             assertThat(event.getFormattedMessage())
                 .doesNotContain("proxy-user")
                 .doesNotContain("password");
-            assertThat(event.getThrowableProxy()).isNull();
+            assertThat(asWrittenByEcsEncoder(event).toString())
+                .doesNotContain("proxy-user")
+                .doesNotContain("password")
+                .doesNotContain("s3cret");
         });
     }
 
