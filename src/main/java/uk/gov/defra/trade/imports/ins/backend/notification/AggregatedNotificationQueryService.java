@@ -11,6 +11,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 @Slf4j
 @Service
@@ -35,10 +37,10 @@ public class AggregatedNotificationQueryService {
 
         String trimmedReference = StringUtils.trimToNull(referenceNumber);
         if (trimmedReference != null) {
-            log.debug(
-                "Fetching notification by reference {} organisationId={}",
-                trimmedReference,
-                organisationId);
+            LogFields.withReference(
+                    log.atDebug().addKeyValue(LogFields.TENANT_ID, organisationId),
+                    trimmedReference)
+                .log("Fetching notification by reference");
             Optional<AggregatedNotification> match =
                 repository.findByReferenceNumberAndOrganisationIdAndStatusNot(
                     trimmedReference, organisationId, DELETED_STATUS);
@@ -46,12 +48,10 @@ public class AggregatedNotificationQueryService {
                 asSingleFirstPage(match, pageable));
         }
 
-        log.debug(
-            "Fetching notifications page {} (size {}) with sort {} organisationId={}",
-            page,
-            listPageSize,
-            sort,
-            organisationId);
+        LogFields.withTenantMessage(
+                log.atDebug().addKeyValue(LogFields.TENANT_ID, organisationId),
+                NamedValuesText.of("page", page, "size", listPageSize, "sort", sort))
+            .log("Fetching notifications page");
         Page<AggregatedNotification> result =
             repository.findAllByOrganisationIdAndStatusNot(organisationId, DELETED_STATUS, pageable);
         return AggregatedNotificationPageResponse.from(result);

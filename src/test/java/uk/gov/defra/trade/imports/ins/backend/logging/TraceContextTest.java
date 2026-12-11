@@ -2,7 +2,7 @@ package uk.gov.defra.trade.imports.ins.backend.logging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
-import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
 
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
@@ -20,7 +20,7 @@ class TraceContextTest {
   void runWithTraceId_shouldSetTheTraceIdWhileTheWorkRuns() {
     AtomicReference<String> traceIdSeenByTheWork = new AtomicReference<>();
 
-    TraceContext.runWithTraceId("trace-1", () -> traceIdSeenByTheWork.set(MDC.get(MDC_TRACE_ID)));
+    TraceContext.runWithTraceId("trace-1", () -> traceIdSeenByTheWork.set(MDC.get(TRACE_ID)));
 
     assertThat(traceIdSeenByTheWork).hasValue("trace-1");
   }
@@ -29,13 +29,13 @@ class TraceContextTest {
   void runWithTraceId_shouldRemoveTheTraceIdAfterwards_whenThereWasNone() {
     TraceContext.runWithTraceId("trace-1", () -> {});
 
-    assertThat(MDC.get(MDC_TRACE_ID)).isNull();
+    assertThat(MDC.get(TRACE_ID)).isNull();
   }
 
   @Test
   void runWithTraceId_shouldPutBackTheEnclosingTraceIdAndLeaveOtherKeys_whenTheWorkThrows() {
-    MDC.put(MDC_TRACE_ID, "enclosing-trace");
-    MDC.put("url.full", "http://localhost/notifications");
+    MDC.put(TRACE_ID, "enclosing-trace");
+    MDC.put("url.path", "/notifications");
 
     assertThatIllegalStateException()
         .isThrownBy(
@@ -46,7 +46,7 @@ class TraceContextTest {
                       throw new IllegalStateException("work failed");
                     }));
 
-    assertThat(MDC.get(MDC_TRACE_ID)).isEqualTo("enclosing-trace");
-    assertThat(MDC.get("url.full")).isEqualTo("http://localhost/notifications");
+    assertThat(MDC.get(TRACE_ID)).isEqualTo("enclosing-trace");
+    assertThat(MDC.get("url.path")).isEqualTo("/notifications");
   }
 }

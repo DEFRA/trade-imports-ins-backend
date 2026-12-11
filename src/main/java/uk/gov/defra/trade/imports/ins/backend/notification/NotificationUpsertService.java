@@ -100,12 +100,18 @@ public class NotificationUpsertService {
         try {
             mongoTemplate.upsert(query, update, AggregatedNotification.class);
         } catch (DuplicateKeyException _) {
-            log.info("Skipped stale event: aggregateId={}, aggregateVersion={}, storedAggregateVersion={}",
-                aggregateId, incomingVersion, storedVersion(aggregateId));
+            NotificationLogFields.withNotification(
+                    log.atInfo(),
+                    aggregateId,
+                    AGGREGATE_VERSION, incomingVersion,
+                    "storedAggregateVersion", storedVersion(aggregateId))
+                .log("Skipped stale event");
             return Outcome.SKIPPED_STALE;
         }
 
-        log.info("Upserted aggregatedNotification: aggregateId={}, aggregateVersion={}", aggregateId, incomingVersion);
+        NotificationLogFields.withNotification(
+                log.atInfo(), aggregateId, AGGREGATE_VERSION, incomingVersion)
+            .log("Upserted aggregated notification");
         return Outcome.STORED;
     }
 
@@ -124,10 +130,9 @@ public class NotificationUpsertService {
         }
         commodity = text(firstTradeLine.path("commonName"));
         if (commodity != null) {
-            log.info(
-                "No trade-line description, dashboard commodity taken from commonName: aggregateId={}, aggregateVersion={}",
-                aggregateId,
-                incomingVersion);
+            NotificationLogFields.withNotification(
+                    log.atInfo(), aggregateId, AGGREGATE_VERSION, incomingVersion)
+                .log("No trade-line description, dashboard commodity taken from commonName");
         }
         return commodity;
     }

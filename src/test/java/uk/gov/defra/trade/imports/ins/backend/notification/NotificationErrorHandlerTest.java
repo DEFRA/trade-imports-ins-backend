@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.awspring.cloud.sqs.listener.SqsHeaders;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -15,6 +17,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.GenericMessage;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
 
 class NotificationErrorHandlerTest {
 
@@ -24,17 +27,21 @@ class NotificationErrorHandlerTest {
     @Test
     void handle_logsAggregateIdMessageIdAndThrowable_whenNonRetryable() {
         Message<Object> message = new GenericMessage<>("body",
-            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER, "agg-1"));
+            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
+                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
         var ex = new SqsNonRetryableException("poison");
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, ex));
 
-        assertThat(events).singleElement().satisfies(event -> {
-            assertThat(event.getFormattedMessage())
-                .contains("aggregateId=agg-1")
-                .contains("messageId=" + message.getHeaders().getId());
-            assertThat(event.getThrowableProxy().getMessage()).isEqualTo("poison");
-        });
+        assertOneLineWithFieldsAndCause(
+            events,
+            Level.ERROR,
+            "Non-retryable error, message will be deleted",
+            Map.of(
+                "event.reference", "agg-1",
+                "tenant.message", "messageId " + message.getHeaders().getId()),
+            SqsNonRetryableException.class,
+            "poison");
     }
 
     @Test
@@ -46,7 +53,7 @@ class NotificationErrorHandlerTest {
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, ex));
 
         assertThat(events).singleElement()
-            .satisfies(event -> assertThat(event.getMDCPropertyMap()).containsEntry(MDC_TRACE_ID, "correlation-1"));
+            .satisfies(event -> assertThat(event.getMDCPropertyMap()).containsEntry(TRACE_ID, "correlation-1"));
     }
 
     @Test
@@ -59,7 +66,7 @@ class NotificationErrorHandlerTest {
 
         assertThat(events).singleElement()
             .satisfies(event -> assertThat(event.getMDCPropertyMap())
-                .containsEntry(MDC_TRACE_ID, message.getHeaders().getId().toString()));
+                .containsEntry(TRACE_ID, message.getHeaders().getId().toString()));
     }
 
     @Test

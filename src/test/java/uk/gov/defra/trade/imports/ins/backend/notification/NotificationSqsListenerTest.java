@@ -2,17 +2,26 @@ package uk.gov.defra.trade.imports.ins.backend.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope.DEFAULT_AGGREGATE_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope.DEFAULT_ORGANISATION_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.UpsertedDocuments.lastUpsertUpdateDocument;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +37,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,11 +75,11 @@ class NotificationSqsListenerTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("refusedMessages")
-    void receive_throwsNonRetryable_storesNothing_andLeavesTheProcessedCountAtZero_whenTheMessageIsRefused(
+    void receive_throwsNonRetryableWithFixedText_storesNothing_andLeavesTheProcessedCountAtZero_whenTheMessageIsRefused(
             String refusal, String body, String aggregateId, String expectedMessage) {
         assertThatThrownBy(() -> listener.receive(body, aggregateId, "1", null, MESSAGE_ID))
             .isInstanceOf(SqsNonRetryableException.class)
-            .hasMessageContaining(expectedMessage);
+            .hasMessage(expectedMessage);
 
         verifyNoInteractions(mongoTemplate);
         assertThat(processedCount()).isZero();
@@ -76,12 +87,46 @@ class NotificationSqsListenerTest {
 
     private static Stream<Arguments> refusedMessages() {
         return Stream.of(
-            Arguments.of("unknown event type", eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "Unrecognised eventType"),
             Arguments.of("blank body", "", DEFAULT_AGGREGATE_ID, "Empty message body"),
             Arguments.of("null body", null, DEFAULT_AGGREGATE_ID, "Empty message body"),
-            Arguments.of("invalid JSON", "not json {{", DEFAULT_AGGREGATE_ID, "not valid JSON"),
-            Arguments.of("blank aggregate id", notificationEdited(), "", "MESSAGE_GROUP_ID"),
-            Arguments.of("null aggregate id", notificationEdited(), null, "MESSAGE_GROUP_ID"));
+            Arguments.of("invalid JSON", "not json {{", DEFAULT_AGGREGATE_ID, "Message body is not valid JSON"),
+            Arguments.of("unrecognised event type", eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "Unrecognised eventType"),
+            Arguments.of("blank aggregate id", notificationEdited(), "", "Missing or blank MESSAGE_GROUP_ID"),
+            Arguments.of("null aggregate id", notificationEdited(), null, "Missing or blank MESSAGE_GROUP_ID"));
+    }
+
+    @Test
+    void receive_logsTheUnrecognisedEventType_whenTheEventTypeIsUnknown() {
+        AtomicReference<SqsNonRetryableException> refused = new AtomicReference<>();
+        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.WARN, () -> {
+            try {
+                listener.receive(eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID);
+            } catch (SqsNonRetryableException expected) {
+                refused.set(expected);
+            }
+        });
+
+        assertThat(refused.get()).isNotNull().hasMessage("Unrecognised eventType");
+        assertOneLineWithFields(
+            lines,
+            Level.WARN,
+            "Refused message with an unrecognised eventType",
+            Map.of(
+                "event.reference", DEFAULT_AGGREGATE_ID,
+                "tenant.message", "eventType uk.gov.defra.imports.notification.UnknownEvent"));
+    }
+
+    @Test
+    void receive_usesTheStandInCauseWithoutTheBody_whenTheBodyIsNotValidJson() {
+        SqsNonRetryableException thrown = catchThrowableOfType(SqsNonRetryableException.class,
+            () -> listener.receive("Alice Example, 1 High Street", DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID));
+
+        assertThat(thrown.getMessage()).isEqualTo("Message body is not valid JSON");
+        assertThat(thrown.getCause())
+            .isInstanceOf(ExceptionWithoutInput.class)
+            .hasMessage("Exception whose message can quote its input: com.fasterxml.jackson.core.JsonParseException")
+            .hasNoCause();
+        assertThat(thrown.getCause().getMessage()).doesNotContain("Alice").doesNotContain("High Street");
     }
 
     @Test
@@ -93,6 +138,25 @@ class NotificationSqsListenerTest {
 
         assertThat(registry.counter("notification.ins.sqs.messages", "outcome", "skipped").count()).isEqualTo(1);
         assertThat(registry.counter("notification.ins.sqs.messages", "outcome", "processed").count()).isZero();
+    }
+
+    @Test
+    void receive_logsTheBareReferenceAndTheMessageMetadata_whenTheAggregateIdCarriesTheRoutingPrefix() {
+        String prefixedAggregateId = "Imports.Notification.GBN-AG.GBN-AG-26-000001";
+        String body = notificationEdited();
+
+        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.DEBUG,
+            () -> listener.receive(body, prefixedAggregateId, "2", null, MESSAGE_ID));
+
+        List<LoggedLine> logged = loggedLinesOf(lines);
+        assertThat(logged).hasSize(2);
+        assertThat(logged.get(0)).isEqualTo(new LoggedLine(
+            "Received notification event",
+            "GBN-AG-26-000001",
+            "receiveCount 2, bodyLength " + body.length()));
+        assertThat(logged.get(1).message()).isEqualTo("Processing notification event");
+        assertThat(logged.get(1).reference()).isEqualTo("GBN-AG-26-000001");
+        assertThat(logged.get(1).tenantMessage()).isEqualTo("eventType NOTIFICATION_EDITED");
     }
 
     @ParameterizedTest

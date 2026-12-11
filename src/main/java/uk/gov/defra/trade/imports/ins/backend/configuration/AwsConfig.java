@@ -15,6 +15,8 @@ import software.amazon.awssdk.core.retry.RetryMode;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 import software.amazon.awssdk.services.sqs.SqsAsyncClientBuilder;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.ins.backend.metrics.AwsCallRecorder;
 import uk.gov.defra.trade.imports.ins.backend.metrics.ExternalCallRecorder;
 import uk.gov.defra.trade.imports.ins.backend.notification.NotificationErrorHandler;
@@ -43,7 +45,9 @@ public class AwsConfig {
                 .apiCallTimeout(Duration.ofSeconds(30))
                 .addExecutionInterceptor(AwsCallRecorder.forSqs(externalCallRecorder)));
         if (hasEndpointOverride()) {
-            log.info("Using SQS endpoint override: {}", appAwsConfig.endpointOverride());
+            LogFields.withTenantMessage(
+                    log.atInfo(), NamedValuesText.of("endpoint", appAwsConfig.endpointOverride()))
+                .log("Using SQS endpoint override");
             builder.endpointOverride(URI.create(appAwsConfig.endpointOverride()));
         }
         return builder.build();

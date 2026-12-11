@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 
 @Slf4j
@@ -20,6 +21,7 @@ import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 public class NotificationSqsListener {
 
     public static final String CORRELATION_ID_ATTRIBUTE = "correlationId";
+    private static final String EVENT_TYPE = "eventType";
 
     private final ObjectMapper objectMapper;
     private final NotificationUpsertService upsertService;
@@ -44,29 +46,38 @@ public class NotificationSqsListener {
     }
 
     private void handle(String body, String aggregateId, String receiveCount) {
-        log.info("Received notification event: aggregateId={}, receiveCount={}, bodyLength={}",
-            aggregateId, receiveCount, body != null ? body.length() : 0);
+        NotificationLogFields.withNotification(
+                log.atInfo(),
+                aggregateId,
+                "receiveCount", receiveCount,
+                "bodyLength", body != null ? body.length() : 0)
+            .log("Received notification event");
 
         if (aggregateId == null || aggregateId.isBlank()) {
-            throw new SqsNonRetryableException("Missing or blank MESSAGE_GROUP_ID: " + aggregateId);
+            throw new SqsNonRetryableException("Missing or blank MESSAGE_GROUP_ID");
         }
 
         if (body == null || body.isBlank()) {
-            throw new SqsNonRetryableException("Empty message body for aggregateId=" + aggregateId);
+            throw new SqsNonRetryableException("Empty message body");
         }
 
         JsonNode parsedBody;
         try {
             parsedBody = objectMapper.readTree(body);
         } catch (JsonProcessingException e) {
-            throw new SqsNonRetryableException("Message body is not valid JSON for aggregateId=" + aggregateId, e);
+            throw new SqsNonRetryableException(
+                "Message body is not valid JSON", ExceptionWithoutInput.standingInFor(e));
         }
 
-        String eventType = parsedBody.path("eventType").asText();
-        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() ->
-            new SqsNonRetryableException("Unrecognised eventType=" + eventType + " for aggregateId=" + aggregateId));
+        String eventType = parsedBody.path(EVENT_TYPE).asText();
+        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() -> {
+            NotificationLogFields.withNotification(log.atWarn(), aggregateId, EVENT_TYPE, eventType)
+                .log("Refused message with an unrecognised eventType");
+            return new SqsNonRetryableException("Unrecognised eventType");
+        });
 
-        log.debug("Processing eventType={} aggregateId={}", resolved, aggregateId);
+        NotificationLogFields.withNotification(log.atDebug(), aggregateId, EVENT_TYPE, resolved)
+            .log("Processing notification event");
         switch (upsertService.upsert(parsedBody)) {
             case STORED -> messageMetrics.recordProcessed();
             case SKIPPED_STALE -> messageMetrics.recordSkipped();

@@ -5,6 +5,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import lombok.extern.slf4j.Slf4j;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -47,12 +49,20 @@ class AddressLookupConfig {
         AddressLookupProperties properties,
         ObjectMapper objectMapper,
         ObjectProvider<MeterRegistry> meterRegistry) {
-        log.info("Address lookup enabled: apiUrl={} tenantId={} clientId={} scope={} maxResults={} "
-                + "defaultPostcode={} stsEndpointOverride={}",
-            properties.apiUrl(), properties.tenantId(), properties.clientId(), properties.clientScope(),
-            properties.maxResults(), properties.defaultPostcode(),
-            properties.stsEndpointOverride() == null || properties.stsEndpointOverride().isBlank()
-                ? "none (real AWS STS)" : properties.stsEndpointOverride());
+        LogFields.withTenantMessage(
+                log.atInfo(),
+                NamedValuesText.of(
+                    "apiUrl", properties.apiUrl(),
+                    "tenantId", properties.tenantId(),
+                    "clientId", properties.clientId(),
+                    "scope", properties.clientScope(),
+                    "maxResults", properties.maxResults(),
+                    "stsEndpointOverride",
+                    properties.stsEndpointOverride() == null
+                            || properties.stsEndpointOverride().isBlank()
+                        ? "none (real AWS STS)"
+                        : properties.stsEndpointOverride()))
+            .log("Address lookup enabled");
         return new AddressLookupClient(
             createAddressLookupRestClient(
                 restClientBuilder.clone(), addressLookupAuthorizedClientManager, properties),
@@ -80,9 +90,14 @@ class AddressLookupConfig {
     private static ClientHttpResponse logAuthorizationSchemeAndTokenLength(
         HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
         String authorization = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        log.info("Calling the lookup with authorization={}",
-            authorization == null ? "ABSENT"
-                : authorization.split(" ")[0] + ", token length " + (authorization.length() - 7));
+        LogFields.withTenantMessage(
+                log.atInfo(),
+                NamedValuesText.of(
+                    "authorizationScheme",
+                    authorization == null ? "ABSENT" : authorization.split(" ")[0],
+                    "tokenLength",
+                    authorization == null ? null : authorization.length() - 7))
+            .log("Calling the lookup");
         return execution.execute(request, body);
     }
 }

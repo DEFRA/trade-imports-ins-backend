@@ -22,7 +22,6 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s
 
-# CDP platform configuration
 cdp:
   environment: ${ENVIRONMENT:local}
   service-version: ${SERVICE_VERSION:0.0.0-local}
@@ -31,7 +30,6 @@ cdp:
   proxy:
     url: ${HTTP_PROXY:}
 
-# AWS configuration
 aws:
   region: ${AWS_REGION:eu-west-2}
   sqs:
@@ -47,18 +45,15 @@ aws:
       name: ${AWS_EMF_SERVICE_NAME:trade-imports-ins-backend}
       type: ${AWS_EMF_SERVICE_TYPE:SpringBootApp}
 
-# Logging configuration
 logging:
+  config: classpath:logback-integration-test.xml
   level:
     root: INFO
     uk.gov.defra.trade.imports.ins.backend: ${LOG_LEVEL:INFO}
     org.springframework: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK:INFO}
-    org.springframework.web: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB:DEBUG}
+    org.springframework.web: INFO
     org.mongodb.driver: ${LOGGING_LEVEL_ORG_MONGODB_DRIVER:WARN}
 
-# Actuator endpoints
-# Production: Only health endpoint exposed (secure by default)
-# Development: Use dev profile (application-local.yml) for debugging endpoints
 management:
   endpoints:
     web:
@@ -75,7 +70,6 @@ management:
     mongo:
       enabled: false
 
-# Application info (exposed via /info endpoint)
 info:
   app:
     name: ${spring.application.name}

@@ -7,6 +7,9 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -53,7 +56,10 @@ class FederatedTokenConfig {
     StsClient addressLookupStsClient(@Value("${aws.region}") String region, AddressLookupProperties properties) {
         var builder = StsClient.builder().region(Region.of(region));
         if (StringUtils.hasText(properties.stsEndpointOverride())) {
-            log.info("Using STS endpoint override for the address lookup: {}", properties.stsEndpointOverride());
+            LogFields.withTenantMessage(
+                    log.atInfo(),
+                    NamedValuesText.of("endpoint", properties.stsEndpointOverride()))
+                .log("Using STS endpoint override for the address lookup");
             builder.endpointOverride(URI.create(properties.stsEndpointOverride()));
             builder.credentialsProvider(
                 StaticCredentialsProvider.create(AwsBasicCredentials.create("simulator", "simulator")));
@@ -91,7 +97,11 @@ class FederatedTokenConfig {
         ClientHttpResponse response = execution.execute(request, body);
         long elapsed = System.currentTimeMillis() - start;
         LookupTimingsRecorder.recordEntra(elapsed);
-        log.info("Entra token endpoint answered {} in {}ms", response.getStatusCode().value(), elapsed);
+        LogFields.withTenantMessage(
+                log.atInfo(),
+                NamedValuesText.of(
+                    "status", response.getStatusCode().value(), "elapsedMs", elapsed))
+            .log("Entra token endpoint answered");
         return response;
     }
 
@@ -104,12 +114,20 @@ class FederatedTokenConfig {
             }
             byte[] payload = Base64.getUrlDecoder().decode(segments[1]);
             JsonNode claims = new ObjectMapper().readTree(new String(payload, StandardCharsets.UTF_8));
-            log.info("Entra access token claims: aud={} iss={} appid={} azp={} roles={} exp={}",
-                claims.path("aud").asText(null), claims.path("iss").asText(null),
-                claims.path("appid").asText(null), claims.path("azp").asText(null),
-                claims.path("roles"), claims.path("exp").asText(null));
+            LogFields.withTenantMessage(
+                    log.atInfo(),
+                    NamedValuesText.of(
+                        "aud", claims.path("aud").asText(null),
+                        "iss", claims.path("iss").asText(null),
+                        "appid", claims.path("appid").asText(null),
+                        "azp", claims.path("azp").asText(null),
+                        "roles", claims.path("roles"),
+                        "exp", claims.path("exp").asText(null)))
+                .log("Entra access token claims");
         } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException ex) {
-            log.warn("Could not read the Entra access token's claims", ex);
+            log.atWarn()
+                .setCause(ExceptionWithoutInput.standingInFor(ex))
+                .log("Could not read the Entra access token's claims");
         }
     }
 
@@ -122,8 +140,13 @@ class FederatedTokenConfig {
         String assertion = token.webIdentityToken();
         long elapsed = System.currentTimeMillis() - start;
         LookupTimingsRecorder.recordSts(elapsed);
-        log.info("Minted an STS web identity assertion for audience={} in {}ms, expires {}",
-            properties.audience(), elapsed, token.expiration());
+        LogFields.withTenantMessage(
+                log.atInfo(),
+                NamedValuesText.of(
+                    "audience", properties.audience(),
+                    "elapsedMs", elapsed,
+                    "expires", token.expiration()))
+            .log("Minted an STS web identity assertion");
 
         MultiValueMap<String, String> parameters = new LinkedMultiValueMap<>();
         parameters.set(OAuth2ParameterNames.CLIENT_ASSERTION_TYPE, "urn:ietf:params:oauth:client-assertion-type:jwt-bearer");

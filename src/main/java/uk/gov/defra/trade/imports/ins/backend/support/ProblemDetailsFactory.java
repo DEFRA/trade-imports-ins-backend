@@ -1,6 +1,6 @@
 package uk.gov.defra.trade.imports.ins.backend.support;
 
-import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
 
 import java.net.URI;
 import org.slf4j.MDC;
@@ -18,7 +18,7 @@ public final class ProblemDetailsFactory {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
         problemDetail.setType(type);
         problemDetail.setTitle(title);
-        String traceId = MDC.get(MDC_TRACE_ID);
+        String traceId = MDC.get(TRACE_ID);
         if (traceId != null) {
             problemDetail.setProperty(PROPERTY_TRACE_ID, traceId);
         }
