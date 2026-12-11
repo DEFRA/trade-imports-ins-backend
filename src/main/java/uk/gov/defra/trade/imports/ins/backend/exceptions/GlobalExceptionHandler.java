@@ -26,12 +26,6 @@ public class GlobalExceptionHandler {
 
   private static final URI TYPE_VALIDATION_ERROR =
       URI.create("https://api.cdp.defra.cloud/problems/validation-error");
-  private static final URI TYPE_NOT_FOUND =
-      URI.create("https://api.cdp.defra.cloud/problems/not-found");
-  private static final URI TYPE_CONFLICT =
-      URI.create("https://api.cdp.defra.cloud/problems/conflict");
-  private static final URI TYPE_INTERNAL_ERROR =
-      URI.create("https://api.cdp.defra.cloud/problems/internal-error");
   private static final String VALIDATION_DETAIL = "Validation failed for one or more fields";
 
   /**
@@ -87,7 +81,10 @@ public class GlobalExceptionHandler {
     log.atWarn().setCause(ex).log("Resource not found");
 
     return ProblemDetailsFactory.problemDetail(
-        HttpStatus.NOT_FOUND, TYPE_NOT_FOUND, "Resource Not Found", ex.getMessage());
+        HttpStatus.NOT_FOUND,
+        URI.create("https://api.cdp.defra.cloud/problems/not-found"),
+        "Resource Not Found",
+        ex.getMessage());
   }
 
   /**
@@ -98,7 +95,10 @@ public class GlobalExceptionHandler {
     log.atWarn().setCause(ex).log("Resource conflict");
 
     return ProblemDetailsFactory.problemDetail(
-        HttpStatus.CONFLICT, TYPE_CONFLICT, "Resource Conflict", ex.getMessage());
+        HttpStatus.CONFLICT,
+        URI.create("https://api.cdp.defra.cloud/problems/conflict"),
+        "Resource Conflict",
+        ex.getMessage());
   }
 
   /**
@@ -114,7 +114,7 @@ public class GlobalExceptionHandler {
 
     return ProblemDetailsFactory.problemDetail(
         HttpStatus.INTERNAL_SERVER_ERROR,
-        TYPE_INTERNAL_ERROR,
+        URI.create("https://api.cdp.defra.cloud/problems/internal-error"),
         "Internal Server Error",
         "An unexpected error occurred. Please try again later.");
   }
