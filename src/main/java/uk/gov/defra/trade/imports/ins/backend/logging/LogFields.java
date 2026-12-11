@@ -27,10 +27,7 @@ public final class LogFields {
     return reference == null ? line : line.addKeyValue(EVENT_REFERENCE, reference);
   }
 
-  /**
-   * Adds the text {@link NamedValuesText#of} wrote to the line as its tenant message, unless the
-   * text is null.
-   */
+  /** Adds the text to the line as its tenant message, unless the text is null. */
   public static LoggingEventBuilder withTenantMessage(
       LoggingEventBuilder line, String tenantMessage) {
     return tenantMessage == null ? line : line.addKeyValue(TENANT_MESSAGE, tenantMessage);
