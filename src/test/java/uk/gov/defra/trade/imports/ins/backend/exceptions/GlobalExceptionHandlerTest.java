@@ -5,7 +5,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.asWrittenByEcsEncoder;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertLogsStandInFor;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.Level;
@@ -28,7 +31,6 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 
 class GlobalExceptionHandlerTest {
 
@@ -316,16 +318,14 @@ class GlobalExceptionHandlerTest {
             new FieldError(
                 "notification", "origin", "rejected-origin-value", false, null, null, "must not be null"));
 
-        ILoggingEvent line = assertOneLineWithFieldsAndCause(
+        ILoggingEvent line = assertOneLine(
             loggedBy(GlobalExceptionHandler.class, Level.WARN,
                 () -> exceptionHandler.handleValidationException(exception)),
             Level.WARN,
-            "Validation error",
-            Map.of(),
-            ExceptionWithoutInput.class,
-            "Exception whose message can quote its input: "
-                + MethodArgumentNotValidException.class.getName());
+            "Validation error");
 
+        assertThat(keyValues(line)).isEmpty();
+        assertLogsStandInFor(line, MethodArgumentNotValidException.class);
         assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-origin-value");
     }
 

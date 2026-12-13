@@ -1,18 +1,19 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertLogsStandInFor;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 
 /**
  * Unit-tests {@link AddressLookupMapper} directly, for the lookup's own quirks — the responses it
@@ -89,14 +90,10 @@ class AddressLookupMapperTest {
             assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.NON_JSON_200);
         });
 
-        ILoggingEvent line = assertOneLineWithFieldsAndCause(
-            lines,
-            Level.WARN,
-            "Address lookup returned a 200 that did not parse as the expected shape",
-            Map.of(),
-            ExceptionWithoutInput.class,
-            "Exception whose message can quote its input: com.fasterxml.jackson.core.JsonParseException");
-        assertThat(line.getThrowableProxy().getCause()).isNull();
+        ILoggingEvent line = assertOneLine(
+            lines, Level.WARN, "Address lookup returned a 200 that did not parse as the expected shape");
+        assertThat(keyValues(line)).isEmpty();
+        assertLogsStandInFor(line, JsonParseException.class);
     }
 
     @Test
