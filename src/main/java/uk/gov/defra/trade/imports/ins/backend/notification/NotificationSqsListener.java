@@ -13,6 +13,8 @@ import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 
 @Slf4j
@@ -46,11 +48,11 @@ public class NotificationSqsListener {
     }
 
     private void handle(String body, String aggregateId, String receiveCount) {
-        NotificationLogFields.withNotification(
-                log.atInfo(),
-                aggregateId,
-                "receiveCount", receiveCount,
-                "bodyLength", body != null ? body.length() : 0)
+        LogFields.withTenantMessage(
+                NotificationLogFields.withNotification(log.atInfo(), aggregateId),
+                NamedValuesText.of(
+                    "receiveCount", receiveCount,
+                    "bodyLength", body != null ? body.length() : 0))
             .log("Received notification event");
 
         if (aggregateId == null || aggregateId.isBlank()) {
@@ -71,12 +73,16 @@ public class NotificationSqsListener {
 
         String eventType = parsedBody.path(EVENT_TYPE).asText();
         OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() -> {
-            NotificationLogFields.withNotification(log.atWarn(), aggregateId, EVENT_TYPE, eventType)
+            LogFields.withTenantMessage(
+                    NotificationLogFields.withNotification(log.atWarn(), aggregateId),
+                    NamedValuesText.of(EVENT_TYPE, eventType))
                 .log("Refused message with an unrecognised eventType");
             return new SqsNonRetryableException("Unrecognised eventType");
         });
 
-        NotificationLogFields.withNotification(log.atDebug(), aggregateId, EVENT_TYPE, resolved)
+        LogFields.withTenantMessage(
+                NotificationLogFields.withNotification(log.atDebug(), aggregateId),
+                NamedValuesText.of(EVENT_TYPE, resolved))
             .log("Processing notification event");
         switch (upsertService.upsert(parsedBody)) {
             case STORED -> messageMetrics.recordProcessed();
