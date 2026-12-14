@@ -6,6 +6,8 @@ import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 /** The log fields a line about one notification carries. */
 public final class NotificationLogFields {
 
+  public static final String SQS_MESSAGE_ID = "sqsMessageId";
+
   private NotificationLogFields() {}
 
   /**

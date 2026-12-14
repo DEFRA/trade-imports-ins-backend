@@ -1,5 +1,7 @@
 package uk.gov.defra.trade.imports.ins.backend.notification;
 
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.SQS_MESSAGE_ID;
+
 import io.awspring.cloud.sqs.listener.SqsHeaders;
 import io.awspring.cloud.sqs.listener.errorhandler.ErrorHandler;
 import java.util.Objects;
@@ -56,7 +58,7 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
         String reference =
             NotificationReference.fromAggregateId(aggregateId == null ? null : aggregateId.toString());
         return LogFields.withTenantMessage(
-            LogFields.withReference(line, reference), NamedValuesText.of("messageId", messageId));
+            LogFields.withReference(line, reference), NamedValuesText.of(SQS_MESSAGE_ID, messageId));
     }
 
     private Optional<Throwable> classifiedCause(Throwable t) {

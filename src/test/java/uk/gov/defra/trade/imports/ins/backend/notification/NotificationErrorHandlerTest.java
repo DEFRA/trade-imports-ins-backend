@@ -39,7 +39,7 @@ class NotificationErrorHandlerTest {
             "Non-retryable error, message will be deleted",
             Map.of(
                 "event.reference", "agg-1",
-                "tenant.message", "messageId " + message.getHeaders().getId()),
+                "tenant.message", "sqsMessageId " + message.getHeaders().getId()),
             SqsNonRetryableException.class,
             "poison");
     }
