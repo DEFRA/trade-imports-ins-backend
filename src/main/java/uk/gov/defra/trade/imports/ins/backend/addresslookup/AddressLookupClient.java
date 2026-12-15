@@ -1,6 +1,8 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -13,8 +15,6 @@ import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 @Slf4j
 class AddressLookupClient {
-
-    private static final String SEARCHED_BY = "searchedBy";
 
     private final RestClient restClient;
     private final AddressLookupProperties properties;
@@ -60,35 +60,41 @@ class AddressLookupClient {
             }
             LogFields.withTenantMessage(
                     log.atInfo(),
-                    NamedValuesText.of(
-                        SEARCHED_BY, mode.parameterName(),
+                    searchedByMessage(
+                        mode,
                         "outcome", response.outcome(),
                         "results", response.returnedResults(),
                         "elapsedMs", System.currentTimeMillis() - start))
                 .log("Address lookup completed");
             return response.withTimings(LookupTimingsRecorder.finish());
         } catch (ResourceAccessException ex) {
-            LogFields.withTenantMessage(
-                    log.atWarn(), NamedValuesText.of(SEARCHED_BY, mode.parameterName()))
+            LogFields.withTenantMessage(log.atWarn(), searchedByMessage(mode))
                 .setCause(ex)
                 .log("Address lookup timed out or was unreachable");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.TIMEOUT)
                 .withTimings(LookupTimingsRecorder.finish());
         } catch (OAuth2AuthorizationException ex) {
-            LogFields.withTenantMessage(
-                    log.atWarn(), NamedValuesText.of(SEARCHED_BY, mode.parameterName()))
+            LogFields.withTenantMessage(log.atWarn(), searchedByMessage(mode))
                 .setCause(ex)
                 .log("Address lookup token exchange failed");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.TOKEN_FAILED)
                 .withTimings(LookupTimingsRecorder.finish());
         } catch (SdkException ex) {
-            LogFields.withTenantMessage(
-                    log.atWarn(), NamedValuesText.of(SEARCHED_BY, mode.parameterName()))
+            LogFields.withTenantMessage(log.atWarn(), searchedByMessage(mode))
                 .setCause(ex)
                 .log("Address lookup could not mint an STS assertion");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.STS_FAILED)
                 .withTimings(LookupTimingsRecorder.finish());
         }
+    }
+
+    private static String searchedByMessage(
+        AddressLookupResponse.Mode mode, Object... furtherNamesAndValues) {
+        return NamedValuesText.of(
+            Stream.concat(
+                    Stream.of("searchedBy", mode.parameterName()),
+                    Arrays.stream(furtherNamesAndValues))
+                .toArray());
     }
 
     private AddressLookupResponse get(AddressLookupResponse.Query query) {
