@@ -19,7 +19,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,18 +93,23 @@ class NotificationSqsListenerTest {
     }
 
     @Test
-    void receive_refusesTheMessageAndLogsNothingAboutIt_whenTheEventTypeIsUnknown() {
-        AtomicReference<SqsNonRetryableException> refused = new AtomicReference<>();
-        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.WARN, () -> {
-            try {
-                listener.receive(eventBody("UnknownEvent"), DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID);
-            } catch (SqsNonRetryableException expected) {
-                refused.set(expected);
-            }
+    void receive_throwsTheRefusedEventTypeAndLogsOnlyTheReceivedLine_whenTheEventTypeIsUnknown() {
+        String body = eventBody("UnknownEvent");
+
+        List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.INFO, () -> {
+            UnrecognisedEventTypeException refused = catchThrowableOfType(UnrecognisedEventTypeException.class,
+                () -> listener.receive(body, DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID));
+
+            assertThat(refused)
+                .extracting(UnrecognisedEventTypeException::getEventType)
+                .isEqualTo("uk.gov.defra.imports.notification.UnknownEvent");
         });
 
-        assertThat(refused.get()).isNotNull().hasMessage("Unrecognised eventType");
-        assertThat(lines).isEmpty();
+        assertThat(loggedLinesOf(lines)).containsExactly(
+            new LoggedLine(
+                "Received notification event",
+                DEFAULT_AGGREGATE_ID,
+                "receiveCount 1, bodyLength " + body.length()));
     }
 
     @Test
