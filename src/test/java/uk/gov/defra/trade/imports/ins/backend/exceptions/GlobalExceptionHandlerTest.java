@@ -256,6 +256,56 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void handleConstraintViolationException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        ConstraintViolationException exception = createConstraintViolationException(
+            "findAll.page", "must be greater than or equal to 1");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class,
+            () -> exceptionHandler.handleConstraintViolationException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Constraint violation",
+            Map.of(),
+            ConstraintViolationException.class,
+            exception.getMessage());
+    }
+
+    @Test
+    void handleNotFoundException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        NotFoundException exception = new NotFoundException("Notification with id 12345 not found");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleNotFoundException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Resource not found",
+            Map.of(),
+            NotFoundException.class,
+            "Notification with id 12345 not found");
+    }
+
+    @Test
+    void handleConflictException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        ConflictException exception = new ConflictException("Notification already exists");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleConflictException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Resource conflict",
+            Map.of(),
+            ConflictException.class,
+            "Notification already exists");
+    }
+
+    @Test
     void handleException_shouldReturnInternalServerError_forIllegalStateException() {
         // Given
         IllegalStateException exception = new IllegalStateException("Invalid state");
