@@ -25,7 +25,7 @@ class NotificationErrorHandlerTest {
     private final NotificationErrorHandler handler = new NotificationErrorHandler(new NotificationMessageMetrics(registry));
 
     @Test
-    void handle_logsAggregateIdMessageIdAndThrowable_whenNonRetryable() {
+    void handle_logsReferenceMessageIdAndThrowable_whenNonRetryable() {
         Message<Object> message = new GenericMessage<>("body",
             Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
                 NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
