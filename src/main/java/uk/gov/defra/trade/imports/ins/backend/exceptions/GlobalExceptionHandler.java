@@ -24,10 +24,6 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
-  private static final URI TYPE_VALIDATION_ERROR =
-      URI.create("https://api.cdp.defra.cloud/problems/validation-error");
-  private static final String VALIDATION_DETAIL = "Validation failed for one or more fields";
-
   /**
    * Handle validation errors (400 Bad Request).
    */
@@ -35,16 +31,12 @@ public class GlobalExceptionHandler {
   public ProblemDetail handleValidationException(MethodArgumentNotValidException ex) {
     log.atWarn().setCause(ExceptionWithoutInput.standingInFor(ex)).log("Validation error");
 
-    ProblemDetail problemDetail = ProblemDetailsFactory.problemDetail(
-        HttpStatus.BAD_REQUEST, TYPE_VALIDATION_ERROR, "Validation Error", VALIDATION_DETAIL);
-
     Map<String, String> errors = new HashMap<>();
     for (FieldError error : ex.getBindingResult().getFieldErrors()) {
       errors.put(error.getField(), error.getDefaultMessage());
     }
-    problemDetail.setProperty("errors", errors);
 
-    return problemDetail;
+    return validationProblem(errors);
   }
 
   /**
@@ -54,15 +46,21 @@ public class GlobalExceptionHandler {
   public ProblemDetail handleConstraintViolationException(ConstraintViolationException ex) {
     log.atWarn().setCause(ex).log("Constraint violation");
 
-    ProblemDetail problemDetail = ProblemDetailsFactory.problemDetail(
-        HttpStatus.BAD_REQUEST, TYPE_VALIDATION_ERROR, "Validation Error", VALIDATION_DETAIL);
-
     Map<String, String> errors = new HashMap<>();
     for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
       errors.put(lastPathSegment(violation), violation.getMessage());
     }
-    problemDetail.setProperty("errors", errors);
 
+    return validationProblem(errors);
+  }
+
+  private ProblemDetail validationProblem(Map<String, String> errors) {
+    ProblemDetail problemDetail = ProblemDetailsFactory.problemDetail(
+        HttpStatus.BAD_REQUEST,
+        URI.create("https://api.cdp.defra.cloud/problems/validation-error"),
+        "Validation Error",
+        "Validation failed for one or more fields");
+    problemDetail.setProperty("errors", errors);
     return problemDetail;
   }
 
