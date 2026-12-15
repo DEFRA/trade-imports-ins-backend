@@ -1,13 +1,22 @@
 package uk.gov.defra.trade.imports.ins.backend.notification;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.mongodb.client.result.DeleteResult;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +26,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.test.util.ReflectionTestUtils;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 
 @ExtendWith(MockitoExtension.class)
 class AggregatedNotificationIndexMaintenanceTest {
@@ -39,8 +49,14 @@ class AggregatedNotificationIndexMaintenanceTest {
     void afterPropertiesSet_shouldDropLegacyIndex_whenStartupRuns() {
         ReflectionTestUtils.setField(maintenance, "deleteMissingOrganisationIdAtStartup", false);
 
-        maintenance.afterPropertiesSet();
+        List<ILoggingEvent> lines =
+            loggedBy(AggregatedNotificationIndexMaintenance.class, maintenance::afterPropertiesSet);
 
+        assertOneLineWithFields(
+            lines,
+            Level.INFO,
+            "Dropped legacy Mongo index",
+            Map.of("tenant.message", "index status_sort_fields"));
         verify(indexOperations).dropIndex(AggregatedNotificationIndexMaintenance.LEGACY_STATUS_SORT_INDEX);
         verify(mongoTemplate, never()).remove(any(Query.class), eq(AggregatedNotification.class));
     }
@@ -52,8 +68,16 @@ class AggregatedNotificationIndexMaintenanceTest {
             .when(indexOperations)
             .dropIndex(AggregatedNotificationIndexMaintenance.LEGACY_STATUS_SORT_INDEX);
 
-        maintenance.afterPropertiesSet();
+        List<ILoggingEvent> lines = loggedBy(
+            AggregatedNotificationIndexMaintenance.class, Level.DEBUG, maintenance::afterPropertiesSet);
 
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.DEBUG,
+            "No legacy index to drop",
+            Map.of("tenant.message", "index status_sort_fields"),
+            RuntimeException.class,
+            "no such index");
         verify(indexOperations).dropIndex(AggregatedNotificationIndexMaintenance.LEGACY_STATUS_SORT_INDEX);
     }
 
@@ -72,8 +96,15 @@ class AggregatedNotificationIndexMaintenanceTest {
         when(mongoTemplate.remove(any(Query.class), eq(AggregatedNotification.class)))
             .thenReturn(DeleteResult.acknowledged(2));
 
-        maintenance.afterPropertiesSet();
+        List<ILoggingEvent> lines =
+            loggedBy(AggregatedNotificationIndexMaintenance.class, maintenance::afterPropertiesSet);
 
+        assertThat(loggedLinesOf(lines)).containsExactly(
+            new LoggedLine("Dropped legacy Mongo index", null, "index status_sort_fields"),
+            new LoggedLine(
+                "Removed aggregated notifications with no organisation at startup",
+                null,
+                "removed 2, missingField organisationId"));
         verify(mongoTemplate).remove(any(Query.class), eq(AggregatedNotification.class));
     }
 
