@@ -122,7 +122,6 @@ class NotificationSqsListenerTest {
             .isInstanceOf(ExceptionWithoutInput.class)
             .hasMessage("Exception whose message can quote its input: com.fasterxml.jackson.core.JsonParseException")
             .hasNoCause();
-        assertThat(thrown.getCause().getMessage()).doesNotContain("Alice").doesNotContain("High Street");
     }
 
     @Test
