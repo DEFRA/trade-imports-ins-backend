@@ -10,7 +10,6 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.stereotype.Component;
@@ -41,24 +40,22 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
         UUID messageId = headers.getId();
         if (retryable.isPresent()) {
             messageMetrics.recordRetried();
-            messageLine(log.atWarn(), aggregateId, messageId)
+            LogFields.withTenantMessage(
+                    NotificationLogFields.withNotification(
+                        log.atWarn(), Objects.toString(aggregateId, null)),
+                    NamedValuesText.of(SQS_MESSAGE_ID, messageId))
                 .setCause(t)
                 .log("Retryable error, message left for retry");
             throw retryable.get();
         }
 
         messageMetrics.recordDiscarded();
-        messageLine(log.atError(), aggregateId, messageId)
+        LogFields.withTenantMessage(
+                NotificationLogFields.withNotification(
+                    log.atError(), Objects.toString(aggregateId, null)),
+                NamedValuesText.of(SQS_MESSAGE_ID, messageId))
             .setCause(t)
             .log("Non-retryable error, message will be deleted");
-    }
-
-    private static LoggingEventBuilder messageLine(
-            LoggingEventBuilder line, Object aggregateId, UUID messageId) {
-        String reference =
-            NotificationReference.fromAggregateId(aggregateId == null ? null : aggregateId.toString());
-        return LogFields.withTenantMessage(
-            LogFields.withReference(line, reference), NamedValuesText.of(SQS_MESSAGE_ID, messageId));
     }
 
     private Optional<Throwable> classifiedCause(Throwable t) {
