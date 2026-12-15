@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.ins.backend.logging;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.URL_PATH;
 
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
@@ -35,7 +36,7 @@ class TraceContextTest {
   @Test
   void runWithTraceId_shouldPutBackTheEnclosingTraceIdAndLeaveOtherKeys_whenTheWorkThrows() {
     MDC.put(TRACE_ID, "enclosing-trace");
-    MDC.put("url.path", "/notifications");
+    MDC.put(URL_PATH, "/notifications");
 
     assertThatIllegalStateException()
         .isThrownBy(
@@ -47,6 +48,6 @@ class TraceContextTest {
                     }));
 
     assertThat(MDC.get(TRACE_ID)).isEqualTo("enclosing-trace");
-    assertThat(MDC.get("url.path")).isEqualTo("/notifications");
+    assertThat(MDC.get(URL_PATH)).isEqualTo("/notifications");
   }
 }
