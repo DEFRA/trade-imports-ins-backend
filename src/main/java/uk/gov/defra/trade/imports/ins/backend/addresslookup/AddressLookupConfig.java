@@ -53,7 +53,7 @@ class AddressLookupConfig {
                 log.atInfo(),
                 NamedValuesText.of(
                     "apiUrl", properties.apiUrl(),
-                    "tenantId", properties.tenantId(),
+                    "entraTenantId", properties.tenantId(),
                     "clientId", properties.clientId(),
                     "scope", properties.clientScope(),
                     "maxResults", properties.maxResults(),
