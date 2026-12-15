@@ -219,13 +219,15 @@ class NotificationUpsertServiceTest {
 
         List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
 
-        assertThat(loggedLinesOf(lines)).contains(new LoggedLine(
-            "No trade-line description, dashboard commodity taken from commonName",
-            NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-            "aggregateVersion 4"));
-        assertThat(lines.stream()
-            .filter(line -> line.getFormattedMessage().startsWith("No trade-line description")))
-            .hasSize(1);
+        assertThat(loggedLinesOf(lines)).containsExactly(
+            new LoggedLine(
+                "No trade-line description, dashboard commodity taken from commonName",
+                NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                "aggregateVersion 4"),
+            new LoggedLine(
+                "Upserted aggregated notification",
+                NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                "aggregateVersion 4"));
     }
 
     @Test
