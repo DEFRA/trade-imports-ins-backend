@@ -214,22 +214,8 @@ class NotificationUpsertServiceTest {
     @Test
     void upsert_shouldLogTheBareReferenceUnderAFixedMessage_whenTheCommodityComesFromTheCommonName()
             throws Exception {
-        JsonNode body = mapper.readTree(NotificationEventEnvelope.withData(
-            NotificationEventEnvelope.PREFIXED_AGGREGATE_ID,
-            4,
-            ORGANISATION_ID,
-            NotificationEventEnvelope.NOTIFICATION_EDITED,
-            """
-            {
-              "specifiedConsignment": {
-                "includedConsignmentItem": [{
-                  "includedTradeLineItem": [{
-                    "commonName": "Domestic cattle"
-                  }]
-                }]
-              }
-            }
-            """));
+        JsonNode body = mapper.readTree(
+            commonNameOnlyEdited(NotificationEventEnvelope.PREFIXED_AGGREGATE_ID, 4));
 
         List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
 
@@ -293,22 +279,8 @@ class NotificationUpsertServiceTest {
 
     @Test
     void upsert_shouldStoreCommodityFromCommonName_whenDescriptionMissing() throws Exception {
-        JsonNode body = mapper.readTree(NotificationEventEnvelope.withData(
-            NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-            1,
-            ORGANISATION_ID,
-            NotificationEventEnvelope.NOTIFICATION_EDITED,
-            """
-            {
-              "specifiedConsignment": {
-                "includedConsignmentItem": [{
-                  "includedTradeLineItem": [{
-                    "commonName": "Domestic cattle"
-                  }]
-                }]
-              }
-            }
-            """));
+        JsonNode body = mapper.readTree(
+            commonNameOnlyEdited(NotificationEventEnvelope.DEFAULT_AGGREGATE_ID, 1));
 
         service.upsert(body);
 
@@ -391,6 +363,25 @@ class NotificationUpsertServiceTest {
             ORGANISATION_ID,
             NotificationEventEnvelope.NOTIFICATION_EDITED,
             NOTIFICATION_EDITED_DATA);
+    }
+
+    private static String commonNameOnlyEdited(String aggregateId, long version) {
+        return NotificationEventEnvelope.withData(
+            aggregateId,
+            version,
+            ORGANISATION_ID,
+            NotificationEventEnvelope.NOTIFICATION_EDITED,
+            """
+            {
+              "specifiedConsignment": {
+                "includedConsignmentItem": [{
+                  "includedTradeLineItem": [{
+                    "commonName": "Domestic cattle"
+                  }]
+                }]
+              }
+            }
+            """);
     }
 
     private static final String NOTIFICATION_EDITED_DATA = """
