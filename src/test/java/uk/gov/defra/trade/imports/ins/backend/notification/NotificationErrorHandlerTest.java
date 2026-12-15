@@ -67,6 +67,27 @@ class NotificationErrorHandlerTest {
     }
 
     @Test
+    void handle_logsReferenceMessageIdAndThrowable_whenRetryable() {
+        Message<Object> message = new GenericMessage<>("body",
+            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
+                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
+        var ex = new SqsRetryableException("transient");
+
+        List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class,
+            () -> catchThrowable(() -> handler.handle(message, ex)));
+
+        assertOneLineWithFieldsAndCause(
+            events,
+            Level.WARN,
+            "Retryable error, message left for retry",
+            Map.of(
+                "event.reference", "agg-1",
+                "tenant.message", "sqsMessageId " + message.getHeaders().getId()),
+            SqsRetryableException.class,
+            "transient");
+    }
+
+    @Test
     void handle_logsTheOutcomeWithTheCorrelationIdAsTheTraceId() {
         Message<Object> message = new GenericMessage<>("body",
             Map.of(NotificationSqsListener.CORRELATION_ID_ATTRIBUTE, "correlation-1"));
