@@ -199,8 +199,10 @@ class NotificationUpsertServiceTest {
             fullNotificationEdited(NotificationEventEnvelope.PREFIXED_AGGREGATE_ID, 3));
         when(mongoTemplate.upsert(any(Query.class), any(Update.class), eq(AggregatedNotification.class)))
             .thenThrow(new DuplicateKeyException("E11000 duplicate key error collection: notifications"));
-        AggregatedNotification stored = new AggregatedNotification(
-            NotificationEventEnvelope.DEFAULT_AGGREGATE_ID, 5L, null, null, null, null, null, null, null, null);
+        AggregatedNotification stored = AggregatedNotification.builder()
+            .aggregateId(NotificationEventEnvelope.DEFAULT_AGGREGATE_ID)
+            .aggregateVersion(5L)
+            .build();
         when(mongoTemplate.findOne(any(Query.class), eq(AggregatedNotification.class))).thenReturn(stored);
 
         List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
