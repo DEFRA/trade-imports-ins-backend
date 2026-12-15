@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterEach;
@@ -113,7 +114,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
           .andExpect(status().isOk());
     }
 
-    JsonNode find = consoleLineWithAction("mongodb/find", console);
+    JsonNode find = console.firstJsonLine(withAction("mongodb/find"));
 
     assertThat(find.path("trace").path("id").asText()).isEqualTo("trace-from-the-caller");
     assertThat(find.path("event").path("category").asText()).isEqualTo("external-call");
@@ -148,7 +149,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
       assertThatExceptionOfType(DataAccessException.class).isThrownBy(this::runFailingFind);
     }
 
-    JsonNode failedFind = consoleLineWithAction("mongodb/find", console);
+    JsonNode failedFind = console.firstJsonLine(withAction("mongodb/find"));
 
     assertThat(failedFind.path("event").path("outcome").asText()).isEqualTo("failure");
     assertThat(failedFind.path("error.type").asText())
@@ -184,10 +185,7 @@ class ExternalCallRecorderIT extends IntegrationBase {
                         }));
   }
 
-  private static JsonNode consoleLineWithAction(String action, CapturedConsole console) {
-    return console.jsonLines().stream()
-        .filter(line -> action.equals(line.path("event").path("action").asText()))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("No console line has event.action " + action));
+  private static Predicate<JsonNode> withAction(String action) {
+    return line -> action.equals(line.path("event").path("action").asText());
   }
 }
