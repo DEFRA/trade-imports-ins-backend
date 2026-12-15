@@ -84,11 +84,16 @@ class AddressLookupMapperTest {
 
     @Test
     void map_shouldReturnFailed_for200WhoseJsonIsMalformed() {
-        List<ILoggingEvent> lines = loggedBy(AddressLookupMapper.class, Level.WARN, () -> {
-            AddressLookupResponse response =
-                mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ Alice Example");
-            assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.NON_JSON_200);
-        });
+        AddressLookupResponse response =
+            mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ Alice Example");
+
+        assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.NON_JSON_200);
+    }
+
+    @Test
+    void map_shouldLogTheMalformedJsonWithoutTheBody_for200WhoseJsonIsMalformed() {
+        List<ILoggingEvent> lines = loggedBy(AddressLookupMapper.class, Level.WARN,
+            () -> mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ Alice Example"));
 
         ILoggingEvent line = assertOneLine(
             lines, Level.WARN, "Address lookup returned a 200 that did not parse as the expected shape");
