@@ -5,12 +5,15 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestToUriTemplate;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.FakeCallDelay.delayFakeCallByTwentyMillis;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -189,18 +192,38 @@ class AddressLookupClientTest {
         List<ILoggingEvent> lines = loggedBy(AddressLookupClient.class,
             () -> addressLookupClient.lookupByPostcode("AB1 2CD"));
 
-        List<LoggedLine> logged = loggedLinesOf(lines);
-        assertThat(logged).hasSize(2);
-        assertThat(logged.get(0)).isEqualTo(new LoggedLine(
-            "Address lookup refused the call",
-            null,
-            "status 400, wwwAuthenticate Bearer realm=\"lookup\""));
-        assertThat(logged.get(1).message()).isEqualTo("Address lookup completed");
-        assertThat(logged.get(1).tenantMessage())
-            .startsWith("searchedBy postcode, outcome FAILED, results 0, elapsedMs ");
+        assertThat(loggedLinesOf(lines)).containsExactly(
+            new LoggedLine(
+                "Address lookup refused the call",
+                null,
+                "wwwAuthenticate Bearer realm=\"lookup\""),
+            new LoggedLine(
+                "Address lookup completed",
+                null,
+                "searchedBy postcode, outcome FAILED, results 0"));
+        assertThat(keyValues(lines.get(0))).containsOnlyKeys("http.response.status_code", "tenant.message")
+            .containsEntry("http.response.status_code", 400);
+        assertThat(keyValues(lines.get(1))).containsOnlyKeys("event.duration", "tenant.message");
         assertThat(lines).allSatisfy(line -> assertThat(line.getKeyValuePairs().toString())
             .doesNotContain("AB1 2CD")
             .doesNotContain("Rate limit"));
+    }
+
+    @Test
+    void lookupByPostcode_shouldLogTheCompletedSearchWithItsDurationInNanoseconds() {
+        mockServer.expect(method(HttpMethod.GET))
+            .andRespond(request -> {
+                delayFakeCallByTwentyMillis();
+                return withStatus(HttpStatus.NO_CONTENT).createResponse(request);
+            });
+
+        LookupWithLogs lookup = lookupByPostcodeCapturingLogs(addressLookupClient);
+
+        ILoggingEvent line = assertOneLine(lookup.lines(), Level.INFO, "Address lookup completed");
+        assertThat(keyValues(line)).containsOnlyKeys("event.duration", "tenant.message")
+            .containsEntry("tenant.message", "searchedBy postcode, outcome NO_RESULTS, results 0");
+        assertThat((Long) keyValues(line).get("event.duration"))
+            .isGreaterThanOrEqualTo(Duration.ofMillis(10).toNanos());
     }
 
     @Test
@@ -254,7 +277,7 @@ class AddressLookupClientTest {
         assertThat(lines).hasSize(3);
         assertThat(lines.get(0).getLevel()).isEqualTo(Level.WARN);
         assertThat(lines.get(0).getFormattedMessage()).isEqualTo("Address lookup refused the call");
-        assertThat(keyValues(lines.get(0))).containsOnly(Map.entry("tenant.message", "status 401"));
+        assertThat(keyValues(lines.get(0))).containsOnly(Map.entry("http.response.status_code", 401));
         assertThat(lines.get(1).getLevel()).isEqualTo(Level.WARN);
         assertThat(lines.get(1).getFormattedMessage())
             .isEqualTo("Address lookup was refused with 401; evicting the cached token and retrying once");

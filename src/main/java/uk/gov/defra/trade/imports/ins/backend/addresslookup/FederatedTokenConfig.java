@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
 import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
@@ -97,10 +98,9 @@ class FederatedTokenConfig {
         ClientHttpResponse response = execution.execute(request, body);
         long elapsed = System.currentTimeMillis() - start;
         LookupTimingsRecorder.recordEntra(elapsed);
-        LogFields.withTenantMessage(
-                log.atInfo(),
-                NamedValuesText.of(
-                    "status", response.getStatusCode().value(), "elapsedMs", elapsed))
+        log.atInfo()
+            .addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, response.getStatusCode().value())
+            .addKeyValue(LogFields.EVENT_DURATION, Duration.ofMillis(elapsed).toNanos())
             .log("Entra token endpoint answered");
         return response;
     }
@@ -141,10 +141,10 @@ class FederatedTokenConfig {
         long elapsed = System.currentTimeMillis() - start;
         LookupTimingsRecorder.recordSts(elapsed);
         LogFields.withTenantMessage(
-                log.atInfo(),
+                log.atInfo()
+                    .addKeyValue(LogFields.EVENT_DURATION, Duration.ofMillis(elapsed).toNanos()),
                 NamedValuesText.of(
                     "audience", properties.audience(),
-                    "elapsedMs", elapsed,
                     "expires", token.expiration()))
             .log("Minted an STS web identity assertion");
 

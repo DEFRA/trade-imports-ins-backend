@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
@@ -59,12 +60,14 @@ class AddressLookupClient {
                 response = retryWithAFreshToken(query);
             }
             LogFields.withTenantMessage(
-                    log.atInfo(),
+                    log.atInfo()
+                        .addKeyValue(
+                            LogFields.EVENT_DURATION,
+                            Duration.ofMillis(System.currentTimeMillis() - start).toNanos()),
                     searchedByMessage(
                         mode,
                         "outcome", response.outcome(),
-                        "results", response.returnedResults(),
-                        "elapsedMs", System.currentTimeMillis() - start))
+                        "results", response.returnedResults()))
                 .log("Address lookup completed");
             return response.withTimings(LookupTimingsRecorder.finish());
         } catch (ResourceAccessException ex) {
@@ -131,10 +134,8 @@ class AddressLookupClient {
 
     private void logRefusal(int status, HttpHeaders headers) {
         LogFields.withTenantMessage(
-                log.atWarn(),
-                NamedValuesText.of(
-                    "status", status,
-                    "wwwAuthenticate", headers.getFirst(HttpHeaders.WWW_AUTHENTICATE)))
+                log.atWarn().addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, status),
+                NamedValuesText.of("wwwAuthenticate", headers.getFirst(HttpHeaders.WWW_AUTHENTICATE)))
             .log("Address lookup refused the call");
     }
 }

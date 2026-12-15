@@ -28,7 +28,7 @@
 - An API Management `validate-jwt` policy matches `aud` and `iss` exactly and refuses with only "missing or invalid", so the access token's claims are logged. The token is not.
 - The STS assertion is not logged. Its expiry is, to show the hop ran and honoured the requested duration.
 - The Entra call logs once each time it runs. It runs only when the cached token has expired, so its absence from the logs shows that a search reused a token.
-- A refusal logs the status and the `WWW-Authenticate` header, in `tenant.message`. It logs no body and no search term or postcode, because the gateway's body can echo them back and an address is personal data. The status alone cannot tell a rejected token from a missing subscription key; the header usually can.
+- A refusal logs the status, in `http.response.status_code`, and the `WWW-Authenticate` header, in `tenant.message`. It logs no body and no search term or postcode, because the gateway's body can echo them back and an address is personal data. The status alone cannot tell a rejected token from a missing subscription key; the header usually can.
 - An STS failure answers `STS_FAILED` rather than a 500. A native run with no AWS credentials is the usual cause.
 
 ### Retry on 401

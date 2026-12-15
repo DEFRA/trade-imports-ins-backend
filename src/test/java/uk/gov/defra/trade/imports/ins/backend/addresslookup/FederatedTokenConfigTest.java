@@ -6,11 +6,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.FakeCallDelay.delayFakeCallByTwentyMillis;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -186,6 +194,57 @@ class FederatedTokenConfigTest {
         // Then — claim logging is best-effort and must never fail the token exchange
         assertThat(response.getAccessToken().getTokenValue())
             .isEqualTo("header.not*valid*base64url.signature");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void clientAssertionParameters_shouldLogTheMintedAssertionWithItsDurationInNanoseconds() {
+        StsClient stsClient = mock(StsClient.class);
+        when(stsClient.getWebIdentityToken(any(Consumer.class))).thenAnswer(invocation -> {
+            delayFakeCallByTwentyMillis();
+            return GetWebIdentityTokenResponse.builder()
+                .webIdentityToken("the-assertion-jwt")
+                .expiration(Instant.parse("2030-01-01T00:15:00Z"))
+                .build();
+        });
+
+        List<ILoggingEvent> lines = loggedBy(FederatedTokenConfig.class, Level.INFO,
+            () -> federatedTokenConfig.clientAssertionParameters(stsClient, properties(null)));
+
+        ILoggingEvent line = assertOneLine(lines, Level.INFO, "Minted an STS web identity assertion");
+        assertThat(keyValues(line)).containsOnlyKeys("event.duration", "tenant.message")
+            .containsEntry("tenant.message",
+                "audience api://AzureADTokenExchange, expires 2030-01-01T00:15:00Z");
+        assertThat((Long) keyValues(line).get("event.duration"))
+            .isGreaterThanOrEqualTo(Duration.ofMillis(10).toNanos());
+    }
+
+    @Test
+    void addressLookupTokenResponseClient_shouldLogTheEntraAnswerWithItsStatusAndDurationInNanoseconds() {
+        StsClient stsClient = stsClientReturning("the-assertion-jwt");
+        RestClient.Builder restClientBuilder = RestClient.builder();
+        MockRestServiceServer mockServer = MockRestServiceServer.bindTo(restClientBuilder).build();
+        mockServer.expect(method(HttpMethod.POST))
+            .andRespond(request -> {
+                delayFakeCallByTwentyMillis();
+                return withStatus(HttpStatus.OK)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(tokenResponseBody("an-opaque-token"))
+                    .createResponse(request);
+            });
+
+        List<ILoggingEvent> lines = loggedBy(FederatedTokenConfig.class, Level.INFO, () -> federatedTokenConfig
+            .addressLookupTokenResponseClient(stsClient, restClientBuilder, properties(null))
+            .getTokenResponse(new OAuth2ClientCredentialsGrantRequest(clientRegistration())));
+
+        assertThat(lines).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
+            "Minted an STS web identity assertion",
+            "Entra token endpoint answered",
+            "Entra access token is not a JWT, so its claims cannot be logged");
+        assertThat(keyValues(lines.get(1))).containsOnlyKeys("http.response.status_code", "event.duration")
+            .containsEntry("http.response.status_code", 200);
+        assertThat((Long) keyValues(lines.get(1)).get("event.duration"))
+            .isGreaterThanOrEqualTo(Duration.ofMillis(10).toNanos());
     }
 
     private static String tokenResponseBody(String accessToken) {
