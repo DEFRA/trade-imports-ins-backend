@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope.DEFAULT_AGGREGATE_ID;
@@ -19,7 +18,6 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
@@ -96,7 +94,7 @@ class NotificationSqsListenerTest {
     }
 
     @Test
-    void receive_logsTheUnrecognisedEventType_whenTheEventTypeIsUnknown() {
+    void receive_refusesTheMessageAndLogsNothingAboutIt_whenTheEventTypeIsUnknown() {
         AtomicReference<SqsNonRetryableException> refused = new AtomicReference<>();
         List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.WARN, () -> {
             try {
@@ -107,13 +105,7 @@ class NotificationSqsListenerTest {
         });
 
         assertThat(refused.get()).isNotNull().hasMessage("Unrecognised eventType");
-        assertOneLineWithFields(
-            lines,
-            Level.WARN,
-            "Refused message with an unrecognised eventType",
-            Map.of(
-                "event.reference", DEFAULT_AGGREGATE_ID,
-                "tenant.message", "eventType uk.gov.defra.imports.notification.UnknownEvent"));
+        assertThat(lines).isEmpty();
     }
 
     @Test

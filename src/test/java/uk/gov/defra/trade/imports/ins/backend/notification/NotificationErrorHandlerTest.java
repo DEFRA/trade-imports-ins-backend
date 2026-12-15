@@ -45,6 +45,28 @@ class NotificationErrorHandlerTest {
     }
 
     @Test
+    void handle_logsTheRefusedEventTypeAndTheThrowableItIsGiven_whenTheEventTypeIsUnrecognised() {
+        Message<Object> message = new GenericMessage<>("body",
+            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
+                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
+        var wrapped = new RuntimeException("listener failed",
+            new UnrecognisedEventTypeException("uk.gov.defra.imports.notification.UnknownEvent"));
+
+        List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, wrapped));
+
+        assertOneLineWithFieldsAndCause(
+            events,
+            Level.ERROR,
+            "Non-retryable error, message will be deleted",
+            Map.of(
+                "event.reference", "agg-1",
+                "tenant.message", "sqsMessageId " + message.getHeaders().getId()
+                    + ", eventType uk.gov.defra.imports.notification.UnknownEvent"),
+            RuntimeException.class,
+            "listener failed");
+    }
+
+    @Test
     void handle_logsTheOutcomeWithTheCorrelationIdAsTheTraceId() {
         Message<Object> message = new GenericMessage<>("body",
             Map.of(NotificationSqsListener.CORRELATION_ID_ATTRIBUTE, "correlation-1"));

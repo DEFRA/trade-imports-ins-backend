@@ -53,9 +53,17 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
         LogFields.withTenantMessage(
                 NotificationLogFields.withNotification(
                     log.atError(), Objects.toString(aggregateId, null)),
-                NamedValuesText.of(SQS_MESSAGE_ID, messageId))
+                NamedValuesText.of(SQS_MESSAGE_ID, messageId, "eventType", refusedEventType(t)))
             .setCause(t)
             .log("Non-retryable error, message will be deleted");
+    }
+
+    private String refusedEventType(Throwable t) {
+        return classifiedCause(t)
+            .filter(UnrecognisedEventTypeException.class::isInstance)
+            .map(UnrecognisedEventTypeException.class::cast)
+            .map(UnrecognisedEventTypeException::getEventType)
+            .orElse(null);
     }
 
     private Optional<Throwable> classifiedCause(Throwable t) {

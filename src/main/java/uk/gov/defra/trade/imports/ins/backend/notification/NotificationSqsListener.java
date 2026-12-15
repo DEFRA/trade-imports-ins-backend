@@ -72,13 +72,8 @@ public class NotificationSqsListener {
         }
 
         String eventType = parsedBody.path(EVENT_TYPE).asText();
-        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() -> {
-            LogFields.withTenantMessage(
-                    NotificationLogFields.withNotification(log.atWarn(), aggregateId),
-                    NamedValuesText.of(EVENT_TYPE, eventType))
-                .log("Refused message with an unrecognised eventType");
-            return new SqsNonRetryableException("Unrecognised eventType");
-        });
+        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType)
+            .orElseThrow(() -> new UnrecognisedEventTypeException(eventType));
 
         LogFields.withTenantMessage(
                 NotificationLogFields.withNotification(log.atDebug(), aggregateId),
