@@ -1,8 +1,14 @@
 package uk.gov.defra.trade.imports.ins.backend.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.auth.credentials.AwsCredentials;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
@@ -51,6 +57,20 @@ class AwsConfigTest {
                 assertThat(credentials.secretAccessKey()).isEqualTo(SECRET_KEY);
             });
         client.close();
+    }
+
+    @Test
+    void sqsAsyncClient_withEndpointOverride_logsTheEndpointOnce() {
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, SECRET_KEY));
+
+        List<ILoggingEvent> lines = loggedBy(AwsConfig.class, Level.INFO,
+            () -> awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER).close());
+
+        assertOneLineWithFields(
+            lines,
+            Level.INFO,
+            "Using SQS endpoint override",
+            Map.of("tenant.message", "endpoint " + ENDPOINT));
     }
 
     @Test
