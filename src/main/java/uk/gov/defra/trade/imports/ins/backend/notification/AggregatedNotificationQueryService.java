@@ -37,9 +37,7 @@ public class AggregatedNotificationQueryService {
 
         String trimmedReference = StringUtils.trimToNull(referenceNumber);
         if (trimmedReference != null) {
-            LogFields.withReference(
-                    log.atDebug().addKeyValue(LogFields.TENANT_ID, organisationId),
-                    trimmedReference)
+            LogFields.withReference(log.atDebug(), trimmedReference)
                 .log("Fetching notification by reference");
             Optional<AggregatedNotification> match =
                 repository.findByReferenceNumberAndOrganisationIdAndStatusNot(
@@ -49,7 +47,7 @@ public class AggregatedNotificationQueryService {
         }
 
         LogFields.withTenantMessage(
-                log.atDebug().addKeyValue(LogFields.TENANT_ID, organisationId),
+                log.atDebug(),
                 NamedValuesText.of("page", page, "size", listPageSize, "sort", sort))
             .log("Fetching notifications page");
         Page<AggregatedNotification> result =

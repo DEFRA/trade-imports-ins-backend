@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -57,7 +58,12 @@ public class TraderOrganisationHeaderFilter extends OncePerRequestFilter {
             return;
         }
 
-        chain.doFilter(request, response);
+        try {
+            MDC.put(LogFields.TENANT_ID, organisationId);
+            chain.doFilter(request, response);
+        } finally {
+            MDC.remove(LogFields.TENANT_ID);
+        }
     }
 
     static String servletPath(HttpServletRequest request) {
