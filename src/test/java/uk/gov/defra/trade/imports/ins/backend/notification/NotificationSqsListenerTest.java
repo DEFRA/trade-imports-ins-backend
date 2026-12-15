@@ -143,15 +143,15 @@ class NotificationSqsListenerTest {
         List<ILoggingEvent> lines = loggedBy(NotificationSqsListener.class, Level.DEBUG,
             () -> listener.receive(body, prefixedAggregateId, "2", null, MESSAGE_ID));
 
-        List<LoggedLine> logged = loggedLinesOf(lines);
-        assertThat(logged).hasSize(2);
-        assertThat(logged.get(0)).isEqualTo(new LoggedLine(
-            "Received notification event",
-            "GBN-AG-26-000001",
-            "receiveCount 2, bodyLength " + body.length()));
-        assertThat(logged.get(1).message()).isEqualTo("Processing notification event");
-        assertThat(logged.get(1).reference()).isEqualTo("GBN-AG-26-000001");
-        assertThat(logged.get(1).tenantMessage()).isEqualTo("eventType NOTIFICATION_EDITED");
+        assertThat(loggedLinesOf(lines)).containsExactly(
+            new LoggedLine(
+                "Received notification event",
+                "GBN-AG-26-000001",
+                "receiveCount 2, bodyLength " + body.length()),
+            new LoggedLine(
+                "Processing notification event",
+                "GBN-AG-26-000001",
+                "eventType NOTIFICATION_EDITED"));
     }
 
     @ParameterizedTest
