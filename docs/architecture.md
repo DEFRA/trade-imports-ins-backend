@@ -81,7 +81,7 @@ A call can be one search or the other. A request with both answers 400 rather th
 ## Outbound proxy
 
 - CDP sends all egress except database traffic through its proxy. `ProxyConfig` sets the JVM proxy properties and the default `ProxySelector` from `HTTP_PROXY`, so every Java HTTP client uses it.
-- A malformed proxy URL is logged in `tenant.message`, with its user info replaced by `***`, beside the parse reason. The line carries a stand-in for the parse exception that names its class, never its message, because that message quotes the whole URL, credentials included.
+- A malformed proxy URL is logged in `tenant.message`, with its user info replaced by `***`, and the parse reason in `event.reason`. The line carries a stand-in for the parse exception that names its class, never its message, because that message quotes the whole URL, credentials included.
 
 ## Error responses
 
