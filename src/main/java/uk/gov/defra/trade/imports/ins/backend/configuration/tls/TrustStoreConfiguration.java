@@ -82,7 +82,7 @@ public class TrustStoreConfiguration {
         customKeyStore.setCertificateEntry(CUSTOM_CERTIFICATE_ALIAS, cert);
 
         LogFields.withTenantMessage(
-                log.atDebug(), NamedValuesText.of("alias", CUSTOM_CERTIFICATE_ALIAS))
+                log.atDebug(), NamedValuesText.of("certificateAlias", CUSTOM_CERTIFICATE_ALIAS))
             .log("Added certificate to custom trust store");
 
         TrustManagerFactory customTmf = TrustManagerFactory.getInstance(
