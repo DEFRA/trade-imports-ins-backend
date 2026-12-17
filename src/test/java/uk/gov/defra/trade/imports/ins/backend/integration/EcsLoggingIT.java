@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import uk.gov.defra.trade.imports.ins.backend.filter.RequestTracingFilter;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedConsole;
@@ -98,6 +99,7 @@ class EcsLoggingIT extends IntegrationBase {
   }
 
   @Nested
+  @DirtiesContext
   @Import(FailingHealthCheckConfig.class)
   class WithAFailingHealthCheck {
 
