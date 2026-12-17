@@ -179,13 +179,10 @@ class AddressLookupConfigTest {
 
     @Test
     void addressLookupClient_shouldLogTheEntraTenantIdAndTheSettingsUnderAFixedMessage_whenTheBeanIsCreated() {
-        // Given
-        // When
         List<ILoggingEvent> lines = loggedBy(AddressLookupConfig.class, () ->
             contextRunner.withPropertyValues("spring.profiles.active=dev")
                 .run(context -> assertThat(context).hasSingleBean(AddressLookupClient.class)));
 
-        // Then
         assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
             "Address lookup enabled",
             null,
