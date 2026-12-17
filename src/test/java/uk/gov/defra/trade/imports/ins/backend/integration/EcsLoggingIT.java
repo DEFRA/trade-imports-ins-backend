@@ -4,14 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedConsole.captureSystemOut;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedConsole.captureSystemOutWhileLoggerAt;
 
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,11 +20,14 @@ import uk.gov.defra.trade.imports.ins.backend.testsupport.FailingHealthCheckConf
 class EcsLoggingIT extends IntegrationBase {
 
   private static final String UNKNOWN_PATH = "/actuator/info";
+  private static final String WEB_LOGGER = "org.springframework.web";
 
   @Test
   void requestLogging_shouldWriteTheRequestFieldsNestedAndNotFlat() throws Exception {
     CapturedConsole console =
-        consoleWhileWebLoggerAtDebug(
+        captureSystemOutWhileLoggerAt(
+            WEB_LOGGER,
+            Level.DEBUG,
             () ->
                 mockMvc
                     .perform(get(UNKNOWN_PATH).header("x-cdp-request-id", "test-trace-123"))
@@ -52,7 +53,9 @@ class EcsLoggingIT extends IntegrationBase {
   @Test
   void healthEndpoint_shouldBeFilteredFromLogs_whileOtherRequestsAreLogged() throws Exception {
     CapturedConsole console =
-        consoleWhileWebLoggerAtDebug(
+        captureSystemOutWhileLoggerAt(
+            WEB_LOGGER,
+            Level.DEBUG,
             () -> {
               mockMvc.perform(get("/health")).andExpect(status().isOk());
               mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound());
@@ -68,7 +71,9 @@ class EcsLoggingIT extends IntegrationBase {
   @Test
   void missingTraceIdHeader_shouldOmitTraceId() throws Exception {
     CapturedConsole console =
-        consoleWhileWebLoggerAtDebug(
+        captureSystemOutWhileLoggerAt(
+            WEB_LOGGER,
+            Level.DEBUG,
             () -> mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound()));
 
     assertThat(console.jsonLines())
@@ -80,8 +85,9 @@ class EcsLoggingIT extends IntegrationBase {
   @Test
   void responseLogging_shouldWriteTheStatusCodeNestedAndNotFlat() throws Exception {
     CapturedConsole console =
-        consoleWhileLoggerAtDebug(
+        captureSystemOutWhileLoggerAt(
             RequestTracingFilter.class.getName(),
+            Level.DEBUG,
             () -> mockMvc.perform(get(UNKNOWN_PATH)).andExpect(status().isNotFound()));
 
     JsonNode logJson =
@@ -101,7 +107,9 @@ class EcsLoggingIT extends IntegrationBase {
     void healthEndpoint_shouldWriteOnlyTheHealthCheckWarning_whenAHealthCheckFails()
         throws Exception {
       CapturedConsole console =
-          consoleWhileWebLoggerAtDebug(
+          captureSystemOutWhileLoggerAt(
+              WEB_LOGGER,
+              Level.DEBUG,
               () -> {
                 mockMvcWithFailingHealthCheck
                     .perform(get("/health"))
@@ -122,30 +130,7 @@ class EcsLoggingIT extends IntegrationBase {
     }
   }
 
-  private static CapturedConsole consoleWhileWebLoggerAtDebug(Requests requests) throws Exception {
-    return consoleWhileLoggerAtDebug("org.springframework.web", requests);
-  }
-
-  private static CapturedConsole consoleWhileLoggerAtDebug(String loggerName, Requests requests)
-      throws Exception {
-    Logger logger = (Logger) LoggerFactory.getLogger(loggerName);
-    Level configuredLevel = logger.getLevel();
-    logger.setLevel(Level.DEBUG);
-    CapturedConsole console = captureSystemOut();
-    try (console) {
-      requests.perform();
-    } finally {
-      logger.setLevel(configuredLevel);
-    }
-    return console;
-  }
-
   private static boolean isRequestLine(JsonNode line) {
     return line.path("url").has("path");
-  }
-
-  @FunctionalInterface
-  private interface Requests {
-    void perform() throws Exception;
   }
 }
