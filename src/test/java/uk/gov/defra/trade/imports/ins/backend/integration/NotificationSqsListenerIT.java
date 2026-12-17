@@ -30,6 +30,7 @@ class NotificationSqsListenerIT extends IntegrationBase {
     @BeforeEach
     void setup() {
         purgeQueue();
+        awaitQueueEmpty();
         repository.deleteAll();
     }
 
