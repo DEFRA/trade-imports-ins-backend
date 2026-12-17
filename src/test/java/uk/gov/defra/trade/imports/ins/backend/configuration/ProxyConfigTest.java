@@ -45,7 +45,7 @@ class ProxyConfigTest {
 
         assertThat(System.getProperty("http.proxyHost")).isNull();
         assertThat(events).isNotEmpty().allSatisfy(event -> {
-            assertThat(String.valueOf(keyValues(event).get("tenant.message")))
+            assertThat(String.valueOf(keyValues(event).get(LogFields.TENANT_MESSAGE)))
                 .contains("***@")
                 .doesNotContain("proxy-user")
                 .doesNotContain("password");
@@ -85,7 +85,7 @@ class ProxyConfigTest {
             events,
             Level.WARN,
             "Invalid HTTP_PROXY format, expected http://host:port",
-            Map.of("tenant.message", "proxy http://proxy.example"));
+            Map.of(LogFields.TENANT_MESSAGE, "proxy http://proxy.example"));
     }
 
     @Test
@@ -102,7 +102,7 @@ class ProxyConfigTest {
                 events,
                 Level.INFO,
                 "HTTP proxy configured",
-                Map.of("tenant.message", "host proxy.example, port 3128"));
+                Map.of(LogFields.TENANT_MESSAGE, "host proxy.example, port 3128"));
         } finally {
             ProxySelector.setDefault(originalSelector);
         }

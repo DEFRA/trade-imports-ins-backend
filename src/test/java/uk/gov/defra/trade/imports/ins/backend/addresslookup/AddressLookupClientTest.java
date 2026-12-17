@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -201,9 +202,9 @@ class AddressLookupClientTest {
                 "Address lookup completed",
                 null,
                 "searchedBy postcode, outcome FAILED, results 0"));
-        assertThat(keyValues(lines.get(0))).containsOnlyKeys("http.response.status_code", "tenant.message")
-            .containsEntry("http.response.status_code", 400);
-        assertThat(keyValues(lines.get(1))).containsOnlyKeys("event.duration", "tenant.message");
+        assertThat(keyValues(lines.get(0))).containsOnlyKeys(LogFields.HTTP_RESPONSE_STATUS_CODE, LogFields.TENANT_MESSAGE)
+            .containsEntry(LogFields.HTTP_RESPONSE_STATUS_CODE, 400);
+        assertThat(keyValues(lines.get(1))).containsOnlyKeys(LogFields.EVENT_DURATION, LogFields.TENANT_MESSAGE);
         assertThat(lines).allSatisfy(line -> assertThat(line.getKeyValuePairs().toString())
             .doesNotContain("AB1 2CD")
             .doesNotContain("Rate limit"));
@@ -220,9 +221,9 @@ class AddressLookupClientTest {
         LookupWithLogs lookup = lookupByPostcodeCapturingLogs(addressLookupClient);
 
         ILoggingEvent line = assertOneLine(lookup.lines(), Level.INFO, "Address lookup completed");
-        assertThat(keyValues(line)).containsOnlyKeys("event.duration", "tenant.message")
-            .containsEntry("tenant.message", "searchedBy postcode, outcome NO_RESULTS, results 0");
-        assertThat((Long) keyValues(line).get("event.duration"))
+        assertThat(keyValues(line)).containsOnlyKeys(LogFields.EVENT_DURATION, LogFields.TENANT_MESSAGE)
+            .containsEntry(LogFields.TENANT_MESSAGE, "searchedBy postcode, outcome NO_RESULTS, results 0");
+        assertThat((Long) keyValues(line).get(LogFields.EVENT_DURATION))
             .isGreaterThanOrEqualTo(Duration.ofMillis(10).toNanos());
     }
 
@@ -277,7 +278,7 @@ class AddressLookupClientTest {
         assertThat(lines).hasSize(3);
         assertThat(lines.get(0).getLevel()).isEqualTo(Level.WARN);
         assertThat(lines.get(0).getFormattedMessage()).isEqualTo("Address lookup refused the call");
-        assertThat(keyValues(lines.get(0))).containsOnly(Map.entry("http.response.status_code", 401));
+        assertThat(keyValues(lines.get(0))).containsOnly(Map.entry(LogFields.HTTP_RESPONSE_STATUS_CODE, 401));
         assertThat(lines.get(1).getLevel()).isEqualTo(Level.WARN);
         assertThat(lines.get(1).getFormattedMessage())
             .isEqualTo("Retrying address lookup with a fresh token");
@@ -329,7 +330,7 @@ class AddressLookupClientTest {
     private static void assertOneSearchFailureLine(
         List<ILoggingEvent> lines, String message, Class<? extends Throwable> thrown) {
         ILoggingEvent line = assertOneLine(lines, Level.WARN, message);
-        assertThat(keyValues(line)).containsOnly(Map.entry("tenant.message", "searchedBy postcode"));
+        assertThat(keyValues(line)).containsOnly(Map.entry(LogFields.TENANT_MESSAGE, "searchedBy postcode"));
         assertThat(line.getThrowableProxy().getClassName()).isEqualTo(thrown.getName());
     }
 

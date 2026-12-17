@@ -22,6 +22,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.convert.ConversionService;
 import software.amazon.cloudwatchlogs.emf.config.EnvironmentConfigurationProvider;
 import software.amazon.cloudwatchlogs.emf.environment.Environments;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.metrics.EmfMeterRegistry;
 
 class MetricsConfigTest {
@@ -74,7 +75,7 @@ class MetricsConfigTest {
             logged,
             Level.DEBUG,
             "Creating TimedAspect",
-            Map.of("tenant.message", "meterRegistry SimpleMeterRegistry"));
+            Map.of(LogFields.TENANT_MESSAGE, "meterRegistry SimpleMeterRegistry"));
     }
 
     @Test
@@ -93,7 +94,7 @@ class MetricsConfigTest {
             logged,
             Level.INFO,
             "Publishing metrics to CloudWatch",
-            Map.of("tenant.message", "namespace trade-imports-ins-backend, step PT1M"));
+            Map.of(LogFields.TENANT_MESSAGE, "namespace trade-imports-ins-backend, step PT1M"));
     }
 
     @Test
@@ -122,7 +123,7 @@ class MetricsConfigTest {
                     .toList(),
                 Level.INFO,
                 "Writing metrics to the EMF environment",
-                Map.of("tenant.message", "environment Local"));
+                Map.of(LogFields.TENANT_MESSAGE, "environment Local"));
             assertThat(EnvironmentConfigurationProvider.getConfig().getEnvironmentOverride())
                 .isEqualTo(Environments.Local);
         } finally {

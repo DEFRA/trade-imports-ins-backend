@@ -71,7 +71,7 @@ class AwsConfigTest {
             lines,
             Level.INFO,
             "Using SQS endpoint override",
-            Map.of("tenant.message", "endpoint " + ENDPOINT));
+            Map.of(LogFields.TENANT_MESSAGE, "endpoint " + ENDPOINT));
     }
 
     @Test

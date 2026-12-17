@@ -27,6 +27,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 
 @WebMvcTest(AddressLookupController.class)
 @ActiveProfiles("local")
@@ -86,7 +87,7 @@ class AddressLookupControllerTest {
             () -> mockMvc.perform(request));
 
         assertOneLineWithFields(
-            lines, Level.INFO, "Searching address lookup", Map.of("tenant.message", searchedBy));
+            lines, Level.INFO, "Searching address lookup", Map.of(LogFields.TENANT_MESSAGE, searchedBy));
     }
 
     private static Stream<Arguments> lookupRequests() {
