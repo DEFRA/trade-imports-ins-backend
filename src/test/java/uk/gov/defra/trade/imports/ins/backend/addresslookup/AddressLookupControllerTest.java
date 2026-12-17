@@ -93,7 +93,7 @@ class AddressLookupControllerTest {
         return Stream.of(
             Arguments.of(get("/address-lookup").param("find", "Buckingham Palace"), "searchedBy find"),
             Arguments.of(get("/address-lookup").param("postcode", "SW1A 2AA"), "searchedBy postcode"),
-            Arguments.of(get("/address-lookup"), "searchedBy defaultPostcode"));
+            Arguments.of(get("/address-lookup"), "searchedBy postcode"));
     }
 
     @Test

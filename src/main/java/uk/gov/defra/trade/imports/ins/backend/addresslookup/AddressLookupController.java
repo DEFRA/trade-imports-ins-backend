@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
-import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * {@code GET /address-lookup}. Takes either {@code postcode} or {@code find}, and with neither
@@ -53,18 +52,16 @@ class AddressLookupController {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "Give either postcode or find, not both");
         }
-        if (StringUtils.hasText(find)) {
-            LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("searchedBy", "find"))
-                .log("Searching address lookup");
-            return addressLookupClient.lookupByFind(find);
-        }
-        String term = StringUtils.hasText(postcode) ? postcode : properties.defaultPostcode();
-        LogFields.withTenantMessage(
-                log.atInfo(),
-                NamedValuesText.of(
-                    "searchedBy", StringUtils.hasText(postcode) ? "postcode" : "defaultPostcode"))
+        AddressLookupResponse.Mode mode = StringUtils.hasText(find)
+            ? AddressLookupResponse.Mode.FIND
+            : AddressLookupResponse.Mode.POSTCODE;
+        LogFields.withTenantMessage(log.atInfo(), AddressLookupClient.searchedByMessage(mode))
             .log("Searching address lookup");
-        return addressLookupClient.lookupByPostcode(term);
+        return switch (mode) {
+            case FIND -> addressLookupClient.lookupByFind(find);
+            case POSTCODE -> addressLookupClient.lookupByPostcode(
+                StringUtils.hasText(postcode) ? postcode : properties.defaultPostcode());
+        };
     }
 
     @ExceptionHandler(ResponseStatusException.class)

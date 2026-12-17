@@ -91,7 +91,7 @@ class AddressLookupClient {
         }
     }
 
-    private static String searchedByMessage(
+    static String searchedByMessage(
         AddressLookupResponse.Mode mode, Object... furtherNamesAndValues) {
         return NamedValuesText.of(
             Stream.concat(
