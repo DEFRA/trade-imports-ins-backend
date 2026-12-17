@@ -280,7 +280,7 @@ class AddressLookupClientTest {
         assertThat(keyValues(lines.get(0))).containsOnly(Map.entry("http.response.status_code", 401));
         assertThat(lines.get(1).getLevel()).isEqualTo(Level.WARN);
         assertThat(lines.get(1).getFormattedMessage())
-            .isEqualTo("Address lookup was refused with 401; evicting the cached token and retrying once");
+            .isEqualTo("Retrying address lookup with a fresh token");
         assertThat(keyValues(lines.get(1))).isEmpty();
         OAuth2AuthorizedClient cached = authorizedClientService.loadAuthorizedClient(
             FederatedTokenConfig.CLIENT_REGISTRATION_ID, FederatedTokenConfig.CLIENT_REGISTRATION_ID);

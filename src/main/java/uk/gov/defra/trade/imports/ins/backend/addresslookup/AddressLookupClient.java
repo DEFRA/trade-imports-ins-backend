@@ -115,7 +115,7 @@ class AddressLookupClient {
     }
 
     private AddressLookupResponse retryWithAFreshToken(AddressLookupResponse.Query query) {
-        log.warn("Address lookup was refused with 401; evicting the cached token and retrying once");
+        log.warn("Retrying address lookup with a fresh token");
         authorizedClientService.removeAuthorizedClient(
             FederatedTokenConfig.CLIENT_REGISTRATION_ID, FederatedTokenConfig.CLIENT_REGISTRATION_ID);
         return get(query);
