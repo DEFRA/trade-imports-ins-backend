@@ -7,6 +7,8 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.EVENT_REFERENCE;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TENANT_MESSAGE;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.EVENT_TYPE;
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.SQS_MESSAGE_ID;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
@@ -42,7 +44,7 @@ class NotificationErrorHandlerTest {
             "Non-retryable error, message will be deleted",
             Map.of(
                 EVENT_REFERENCE, NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                TENANT_MESSAGE,"sqsMessageId " + message.getHeaders().getId()),
+                TENANT_MESSAGE, SQS_MESSAGE_ID + " " + message.getHeaders().getId()),
             SqsNonRetryableException.class,
             "poison");
     }
@@ -63,8 +65,8 @@ class NotificationErrorHandlerTest {
             "Non-retryable error, message will be deleted",
             Map.of(
                 EVENT_REFERENCE, NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                TENANT_MESSAGE,"sqsMessageId " + message.getHeaders().getId()
-                    + ", eventType uk.gov.defra.imports.notification.UnknownEvent"),
+                TENANT_MESSAGE, SQS_MESSAGE_ID + " " + message.getHeaders().getId()
+                    + ", " + EVENT_TYPE + " uk.gov.defra.imports.notification.UnknownEvent"),
             UnrecognisedEventTypeException.class,
             "Unrecognised eventType");
     }
@@ -85,7 +87,7 @@ class NotificationErrorHandlerTest {
             "Retryable error, message left for retry",
             Map.of(
                 EVENT_REFERENCE, NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                TENANT_MESSAGE,"sqsMessageId " + message.getHeaders().getId()),
+                TENANT_MESSAGE, SQS_MESSAGE_ID + " " + message.getHeaders().getId()),
             SqsRetryableException.class,
             "transient");
     }
@@ -106,7 +108,7 @@ class NotificationErrorHandlerTest {
             "Retryable error, message left for retry",
             Map.of(
                 EVENT_REFERENCE, NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                TENANT_MESSAGE,"sqsMessageId " + message.getHeaders().getId()),
+                TENANT_MESSAGE, SQS_MESSAGE_ID + " " + message.getHeaders().getId()),
             SqsRetryableException.class,
             "transient");
     }

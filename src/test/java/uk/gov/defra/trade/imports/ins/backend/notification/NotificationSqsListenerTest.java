@@ -151,7 +151,7 @@ class NotificationSqsListenerTest {
             new LoggedLine(
                 "Processing notification event",
                 "GBN-AG-26-000001",
-                "eventType NOTIFICATION_EDITED"));
+                NotificationLogFields.EVENT_TYPE + " NOTIFICATION_EDITED"));
     }
 
     @ParameterizedTest

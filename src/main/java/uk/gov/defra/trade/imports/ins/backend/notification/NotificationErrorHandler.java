@@ -1,5 +1,6 @@
 package uk.gov.defra.trade.imports.ins.backend.notification;
 
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.EVENT_TYPE;
 import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.SQS_MESSAGE_ID;
 
 import io.awspring.cloud.sqs.listener.SqsHeaders;
@@ -53,7 +54,7 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
         LogFields.withTenantMessage(
                 NotificationLogFields.withNotification(
                     log.atError(), Objects.toString(aggregateId, null)),
-                NamedValuesText.of(SQS_MESSAGE_ID, messageId, "eventType", refusedEventType(t)))
+                NamedValuesText.of(SQS_MESSAGE_ID, messageId, EVENT_TYPE, refusedEventType(t)))
             .setCause(classifiedCause(t).orElse(t))
             .log("Non-retryable error, message will be deleted");
     }

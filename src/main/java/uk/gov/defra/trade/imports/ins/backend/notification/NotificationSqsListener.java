@@ -70,15 +70,13 @@ public class NotificationSqsListener {
                 "Message body is not valid JSON", ExceptionWithoutInput.standingInFor(e));
         }
 
-        String eventTypeProperty = "eventType";
-        String eventTypeLogName = "eventType";
-        String eventType = parsedBody.path(eventTypeProperty).asText();
+        String eventType = parsedBody.path("eventType").asText();
         OutboxEventType resolved = OutboxEventType.fromWireValue(eventType)
             .orElseThrow(() -> new UnrecognisedEventTypeException(eventType));
 
         LogFields.withTenantMessage(
                 NotificationLogFields.withNotification(log.atDebug(), aggregateId),
-                NamedValuesText.of(eventTypeLogName, resolved))
+                NamedValuesText.of(NotificationLogFields.EVENT_TYPE, resolved))
             .log("Processing notification event");
         switch (upsertService.upsert(parsedBody)) {
             case STORED -> messageMetrics.recordProcessed();
