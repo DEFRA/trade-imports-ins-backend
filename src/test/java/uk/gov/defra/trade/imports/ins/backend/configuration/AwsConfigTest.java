@@ -74,6 +74,16 @@ class AwsConfigTest {
     }
 
     @Test
+    void sqsAsyncClient_withoutEndpointOverride_logsNothing() {
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(null, null, null));
+
+        List<ILoggingEvent> lines = loggedBy(AwsConfig.class, Level.INFO,
+            () -> awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER).close());
+
+        assertThat(lines).isEmpty();
+    }
+
+    @Test
     void sqsAsyncClient_shouldFallBackToDefaultCredentials_whenEndpointSetButAccessKeyIsNull() {
         // Given
         AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, null, SECRET_KEY));
