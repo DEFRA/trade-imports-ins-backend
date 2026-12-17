@@ -14,6 +14,7 @@ import io.awspring.cloud.sqs.listener.SqsHeaders;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.GenericMessage;
@@ -45,11 +46,11 @@ class NotificationErrorHandlerTest {
     }
 
     @Test
-    void handle_logsTheRefusedEventTypeAndTheThrowableItIsGiven_whenTheEventTypeIsUnrecognised() {
+    void handle_logsTheRefusedEventTypeAndTheClassifiedCause_whenTheEventTypeIsUnrecognised() {
         Message<Object> message = new GenericMessage<>("body",
             Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
                 NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
-        var wrapped = new RuntimeException("listener failed",
+        var wrapped = new CompletionException(
             new UnrecognisedEventTypeException("uk.gov.defra.imports.notification.UnknownEvent"));
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, wrapped));
@@ -62,8 +63,8 @@ class NotificationErrorHandlerTest {
                 "event.reference", "agg-1",
                 "tenant.message", "sqsMessageId " + message.getHeaders().getId()
                     + ", eventType uk.gov.defra.imports.notification.UnknownEvent"),
-            RuntimeException.class,
-            "listener failed");
+            UnrecognisedEventTypeException.class,
+            "Unrecognised eventType");
     }
 
     @Test
@@ -75,6 +76,27 @@ class NotificationErrorHandlerTest {
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class,
             () -> catchThrowable(() -> handler.handle(message, ex)));
+
+        assertOneLineWithFieldsAndCause(
+            events,
+            Level.WARN,
+            "Retryable error, message left for retry",
+            Map.of(
+                "event.reference", "agg-1",
+                "tenant.message", "sqsMessageId " + message.getHeaders().getId()),
+            SqsRetryableException.class,
+            "transient");
+    }
+
+    @Test
+    void handle_logsTheClassifiedCause_whenTheRetryableExceptionIsWrapped() {
+        Message<Object> message = new GenericMessage<>("body",
+            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
+                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
+        var wrapped = new CompletionException(new SqsRetryableException("transient"));
+
+        List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class,
+            () -> catchThrowable(() -> handler.handle(message, wrapped)));
 
         assertOneLineWithFieldsAndCause(
             events,

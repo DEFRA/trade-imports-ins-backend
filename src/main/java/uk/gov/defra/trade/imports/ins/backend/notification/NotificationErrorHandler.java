@@ -44,7 +44,7 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
                     NotificationLogFields.withNotification(
                         log.atWarn(), Objects.toString(aggregateId, null)),
                     NamedValuesText.of(SQS_MESSAGE_ID, messageId))
-                .setCause(t)
+                .setCause(classifiedCause(t).orElse(t))
                 .log("Retryable error, message left for retry");
             throw retryable.get();
         }
@@ -54,7 +54,7 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
                 NotificationLogFields.withNotification(
                     log.atError(), Objects.toString(aggregateId, null)),
                 NamedValuesText.of(SQS_MESSAGE_ID, messageId, "eventType", refusedEventType(t)))
-            .setCause(t)
+            .setCause(classifiedCause(t).orElse(t))
             .log("Non-retryable error, message will be deleted");
     }
 
