@@ -14,6 +14,7 @@ import software.amazon.awssdk.auth.credentials.AwsCredentials;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.services.sqs.SqsAsyncClient;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.metrics.ExternalCallRecorder;
 import uk.gov.defra.trade.imports.ins.backend.metrics.LastCallOutcomes;
 
@@ -96,6 +97,20 @@ class AwsConfigTest {
         assertThat(client.serviceClientConfiguration().credentialsProvider())
             .isInstanceOf(DefaultCredentialsProvider.class);
         client.close();
+    }
+
+    @Test
+    void sqsAsyncClient_withEndpointOverrideButNoStaticCredentials_warnsOnceWithTheReason() {
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, null, SECRET_KEY));
+
+        List<ILoggingEvent> lines = loggedBy(AwsConfig.class, Level.WARN,
+            () -> awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER).close());
+
+        assertOneLineWithFields(
+            lines,
+            Level.WARN,
+            "Using the default AWS credentials provider",
+            Map.of(LogFields.EVENT_REASON, "Endpoint override set without static credentials"));
     }
 
     @Test

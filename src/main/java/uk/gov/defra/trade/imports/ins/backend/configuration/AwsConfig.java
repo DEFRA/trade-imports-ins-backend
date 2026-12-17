@@ -86,7 +86,9 @@ public class AwsConfig {
                 AwsBasicCredentials.create(appAwsConfig.accessKeyId(), appAwsConfig.secretAccessKey()));
         }
         if (hasEndpointOverride()) {
-            log.warn("APP_AWS_ENDPOINT_OVERRIDE is set but static credentials are absent — falling back to DefaultCredentialsProvider");
+            log.atWarn()
+                .addKeyValue(LogFields.EVENT_REASON, "Endpoint override set without static credentials")
+                .log("Using the default AWS credentials provider");
         }
         return DefaultCredentialsProvider.builder().build();
     }
