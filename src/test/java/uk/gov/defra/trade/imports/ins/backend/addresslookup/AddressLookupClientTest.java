@@ -328,10 +328,7 @@ class AddressLookupClientTest {
 
     private static void assertOneSearchFailureLine(
         List<ILoggingEvent> lines, String message, Class<? extends Throwable> thrown) {
-        assertThat(lines).hasSize(1);
-        ILoggingEvent line = lines.getFirst();
-        assertThat(line.getLevel()).isEqualTo(Level.WARN);
-        assertThat(line.getFormattedMessage()).isEqualTo(message);
+        ILoggingEvent line = assertOneLine(lines, Level.WARN, message);
         assertThat(keyValues(line)).containsOnly(Map.entry("tenant.message", "searchedBy postcode"));
         assertThat(line.getThrowableProxy().getClassName()).isEqualTo(thrown.getName());
     }
