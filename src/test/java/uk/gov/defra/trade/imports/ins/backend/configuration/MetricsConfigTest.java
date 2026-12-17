@@ -78,13 +78,6 @@ class MetricsConfigTest {
     }
 
     @Test
-    void emfMeterRegistry_shouldBeCreated_whenEmfIsEnabledWithNoEnvironment() {
-        contextRunner
-            .withPropertyValues("aws.emf.enabled=true")
-            .run(context -> assertThat(context).hasSingleBean(EmfMeterRegistry.class));
-    }
-
-    @Test
     void emfMeterRegistry_shouldBeCreatedAndLogItsNamespaceAndStep_whenEmfIsEnabledWithNoEnvironment() {
         List<ILoggingEvent> logged =
             loggedBy(
