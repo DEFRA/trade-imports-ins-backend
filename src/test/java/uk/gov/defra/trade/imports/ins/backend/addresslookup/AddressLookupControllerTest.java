@@ -80,9 +80,10 @@ class AddressLookupControllerTest {
         verify(addressLookupClient).lookupByFind("Buckingham Palace");
     }
 
-    @ParameterizedTest(name = "{1}")
+    @ParameterizedTest(name = "{0}")
     @MethodSource("lookupRequests")
-    void lookup_shouldLogWhichSearchRanAndNoSearchTerm(RequestBuilder request, String searchedBy) {
+    void lookup_shouldLogWhichSearchRanAndNoSearchTerm(
+        String parameters, RequestBuilder request, String searchedBy) {
         List<ILoggingEvent> lines = loggedBy(AddressLookupController.class, Level.INFO,
             () -> mockMvc.perform(request));
 
@@ -92,9 +93,12 @@ class AddressLookupControllerTest {
 
     private static Stream<Arguments> lookupRequests() {
         return Stream.of(
-            Arguments.of(get("/address-lookup").param("find", "Buckingham Palace"), "searchedBy find"),
-            Arguments.of(get("/address-lookup").param("postcode", "SW1A 2AA"), "searchedBy postcode"),
-            Arguments.of(get("/address-lookup"), "searchedBy postcode"));
+            Arguments.of("find given",
+                get("/address-lookup").param("find", "Buckingham Palace"), "searchedBy find"),
+            Arguments.of("postcode given",
+                get("/address-lookup").param("postcode", "SW1A 2AA"), "searchedBy postcode"),
+            Arguments.of("no parameters, so the default postcode",
+                get("/address-lookup"), "searchedBy postcode"));
     }
 
     @Test
