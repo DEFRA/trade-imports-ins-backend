@@ -31,9 +31,7 @@ class NotificationErrorHandlerTest {
 
     @Test
     void handle_logsReferenceMessageIdAndThrowable_whenNonRetryable() {
-        Message<Object> message = new GenericMessage<>("body",
-            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
-                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
+        Message<Object> message = messageForTheAggregate();
         var ex = new SqsNonRetryableException("poison");
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class, () -> handler.handle(message, ex));
@@ -51,9 +49,7 @@ class NotificationErrorHandlerTest {
 
     @Test
     void handle_logsTheRefusedEventTypeAndTheClassifiedCause_whenTheEventTypeIsUnrecognised() {
-        Message<Object> message = new GenericMessage<>("body",
-            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
-                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
+        Message<Object> message = messageForTheAggregate();
         var wrapped = new CompletionException(
             new UnrecognisedEventTypeException("uk.gov.defra.imports.notification.UnknownEvent"));
 
@@ -73,9 +69,7 @@ class NotificationErrorHandlerTest {
 
     @Test
     void handle_logsReferenceMessageIdAndThrowable_whenRetryable() {
-        Message<Object> message = new GenericMessage<>("body",
-            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
-                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
+        Message<Object> message = messageForTheAggregate();
         var ex = new SqsRetryableException("transient");
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class,
@@ -94,9 +88,7 @@ class NotificationErrorHandlerTest {
 
     @Test
     void handle_logsTheClassifiedCause_whenTheRetryableExceptionIsWrapped() {
-        Message<Object> message = new GenericMessage<>("body",
-            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
-                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
+        Message<Object> message = messageForTheAggregate();
         var wrapped = new CompletionException(new SqsRetryableException("transient"));
 
         List<ILoggingEvent> events = loggedBy(NotificationErrorHandler.class,
@@ -206,5 +198,11 @@ class NotificationErrorHandlerTest {
         handler.handle(new GenericMessage<>("body"), unknown);
 
         assertThat(registry.counter("notification.ins.sqs.messages", "outcome", "discarded").count()).isEqualTo(1);
+    }
+
+    private static Message<Object> messageForTheAggregate() {
+        return new GenericMessage<>("body",
+            Map.of(SqsHeaders.MessageSystemAttributes.SQS_MESSAGE_GROUP_ID_HEADER,
+                NotificationEventEnvelope.PREFIXED_AGGREGATE_ID));
     }
 }
