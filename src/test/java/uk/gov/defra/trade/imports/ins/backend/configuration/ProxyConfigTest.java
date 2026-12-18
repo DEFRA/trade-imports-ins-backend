@@ -66,12 +66,24 @@ class ProxyConfigTest {
         List<ILoggingEvent> events = loggedBy(ProxyConfig.class, proxyConfig::configureProxy);
 
         assertThat(System.getProperty("http.proxyHost")).isNull();
-        ILoggingEvent line = assertOneLine(events, Level.ERROR, "Failed to parse HTTP_PROXY");
-        assertThat(keyValues(line))
+        ILoggingEvent event = assertOneLine(events, Level.ERROR, "Failed to parse HTTP_PROXY");
+        assertThat(keyValues(event))
             .isEqualTo(Map.of(
                 LogFields.EVENT_REASON, "Illegal character in authority",
                 LogFields.TENANT_MESSAGE, "proxy http://***@proxy example:3128"));
-        assertLogsStandInFor(line, IllegalArgumentException.class);
+        assertLogsStandInFor(event, IllegalArgumentException.class);
+    }
+
+    @Test
+    void configureProxy_portOutOfRange_logsOneErrorLineWithTheUrlAndNoEventReason() {
+        ReflectionTestUtils.setField(proxyConfig, "httpProxy", "http://proxy.example:99999");
+
+        List<ILoggingEvent> events = loggedBy(ProxyConfig.class, proxyConfig::configureProxy);
+
+        ILoggingEvent event = assertOneLine(events, Level.ERROR, "Failed to parse HTTP_PROXY");
+        assertThat(keyValues(event))
+            .isEqualTo(Map.of(LogFields.TENANT_MESSAGE, "proxy http://proxy.example:99999"));
+        assertLogsStandInFor(event, IllegalArgumentException.class);
     }
 
     @Test

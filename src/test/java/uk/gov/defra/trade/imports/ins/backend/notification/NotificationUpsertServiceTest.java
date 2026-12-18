@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.AGGREGATE_VERSION;
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.STORED_AGGREGATE_VERSION;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.JvmDefaultZoneExtension.EAST_OF_UTC;
@@ -190,7 +192,7 @@ class NotificationUpsertServiceTest {
         assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
             "Upserted aggregated notification",
             NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-            "aggregateVersion 3"));
+            AGGREGATE_VERSION + " 3"));
     }
 
     @Test
@@ -210,7 +212,7 @@ class NotificationUpsertServiceTest {
         assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
             "Skipped stale event",
             NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-            "aggregateVersion 3, storedAggregateVersion 5"));
+            AGGREGATE_VERSION + " 3, " + STORED_AGGREGATE_VERSION + " 5"));
     }
 
     @Test
@@ -225,11 +227,11 @@ class NotificationUpsertServiceTest {
             new LoggedLine(
                 "No trade-line description, dashboard commodity taken from commonName",
                 NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                "aggregateVersion 4"),
+                AGGREGATE_VERSION + " 4"),
             new LoggedLine(
                 "Upserted aggregated notification",
                 NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                "aggregateVersion 4"));
+                AGGREGATE_VERSION + " 4"));
     }
 
     @Test

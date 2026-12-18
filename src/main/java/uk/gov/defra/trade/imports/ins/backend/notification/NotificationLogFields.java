@@ -11,6 +11,8 @@ public final class NotificationLogFields {
 
   public static final String SQS_MESSAGE_ID = "sqsMessageId";
   public static final String EVENT_TYPE = "eventType";
+  public static final String AGGREGATE_VERSION = "aggregateVersion";
+  public static final String STORED_AGGREGATE_VERSION = "storedAggregateVersion";
 
   private NotificationLogFields() {}
 

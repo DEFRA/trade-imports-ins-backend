@@ -7,7 +7,7 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.as
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.SQS_RECEIVE_MESSAGE;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.durationSampleCount;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.failureLineFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallLines.untimedFailureLineFields;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.failureTotal;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.totalDurationMillis;
 
@@ -100,7 +100,7 @@ class AwsCallRecorderTest {
         lines,
         Level.WARN,
         "External call failure with no start time recorded",
-        failureLineFields("sqs/receive-message", CAUSE));
+        untimedFailureLineFields("sqs/receive-message", CAUSE));
   }
 
   private static ExecutionAttributes attributesFor(String action) {

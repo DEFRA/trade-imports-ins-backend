@@ -16,8 +16,8 @@ class HealthCheckLogFilterTest {
   private final HealthCheckLogFilter filter = new HealthCheckLogFilter();
 
   @Test
-  void decide_shouldDeny_whenTheRequestPathIsTheHealthCheck() {
-    assertThat(filter.decide(eventForPath("/health"))).isEqualTo(FilterReply.DENY);
+  void decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck() {
+    assertThat(filter.decide(eventForPath("/health", Level.INFO))).isEqualTo(FilterReply.DENY);
   }
 
   @Test
@@ -47,11 +47,6 @@ class HealthCheckLogFilterTest {
   @Test
   void decide_shouldStayNeutral_whenAWarningIsLoggedForTheHealthCheck() {
     assertThat(filter.decide(eventForPath("/health", Level.WARN))).isEqualTo(FilterReply.NEUTRAL);
-  }
-
-  @Test
-  void decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck() {
-    assertThat(filter.decide(eventForPath("/health", Level.INFO))).isEqualTo(FilterReply.DENY);
   }
 
   private static ILoggingEvent eventForPath(String path) {

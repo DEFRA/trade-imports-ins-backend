@@ -10,7 +10,7 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMet
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.durationSampleCount;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.failureSampleCount;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.failureTotal;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.timedFailureLineFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallLines.timedFailureLineFields;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.totalDurationMillis;
 
 import ch.qos.logback.classic.Level;
@@ -18,7 +18,6 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
@@ -116,12 +115,7 @@ class ExternalCallRecorderTest {
         lines,
         Level.WARN,
         "External call failed",
-        Map.of(
-            "event.category", "external-call",
-            "event.action", "mongodb/find",
-            "event.outcome", "failure",
-            "event.duration", 4_000_000L,
-            "error.type", "java.lang.IllegalStateException"));
+        timedFailureLineFields("mongodb/find", Duration.ofMillis(4), new IllegalStateException()));
   }
 
   @Test

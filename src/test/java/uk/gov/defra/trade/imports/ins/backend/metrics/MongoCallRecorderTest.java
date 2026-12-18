@@ -6,7 +6,7 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.as
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.durationSampleCount;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.failureTotal;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.timedFailureLineFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallLines.timedFailureLineFields;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.totalDurationMillis;
 
 import ch.qos.logback.classic.Level;

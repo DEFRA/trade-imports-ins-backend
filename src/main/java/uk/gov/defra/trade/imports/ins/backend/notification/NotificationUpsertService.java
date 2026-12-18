@@ -105,15 +105,15 @@ public class NotificationUpsertService {
             LogFields.withTenantMessage(
                     NotificationLogFields.withNotification(log.atInfo(), aggregateId),
                     NamedValuesText.of(
-                        AGGREGATE_VERSION, incomingVersion,
-                        "storedAggregateVersion", storedVersion(aggregateId)))
+                        NotificationLogFields.AGGREGATE_VERSION, incomingVersion,
+                        NotificationLogFields.STORED_AGGREGATE_VERSION, storedVersion(aggregateId)))
                 .log("Skipped stale event");
             return Outcome.SKIPPED_STALE;
         }
 
         LogFields.withTenantMessage(
                 NotificationLogFields.withNotification(log.atInfo(), aggregateId),
-                NamedValuesText.of(AGGREGATE_VERSION, incomingVersion))
+                NamedValuesText.of(NotificationLogFields.AGGREGATE_VERSION, incomingVersion))
             .log("Upserted aggregated notification");
         return Outcome.STORED;
     }
@@ -135,7 +135,7 @@ public class NotificationUpsertService {
         if (commodity != null) {
             LogFields.withTenantMessage(
                     NotificationLogFields.withNotification(log.atInfo(), aggregateId),
-                    NamedValuesText.of(AGGREGATE_VERSION, incomingVersion))
+                    NamedValuesText.of(NotificationLogFields.AGGREGATE_VERSION, incomingVersion))
                 .log("No trade-line description, dashboard commodity taken from commonName");
         }
         return commodity;

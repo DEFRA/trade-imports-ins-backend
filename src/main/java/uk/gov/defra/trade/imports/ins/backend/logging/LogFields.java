@@ -35,4 +35,9 @@ public final class LogFields {
       LoggingEventBuilder line, String tenantMessage) {
     return tenantMessage == null ? line : line.addKeyValue(TENANT_MESSAGE, tenantMessage);
   }
+
+  /** Adds the reason to the line as its event reason, unless the reason is null. */
+  public static LoggingEventBuilder withReason(LoggingEventBuilder builder, String reason) {
+    return reason == null ? builder : builder.addKeyValue(EVENT_REASON, reason);
+  }
 }
