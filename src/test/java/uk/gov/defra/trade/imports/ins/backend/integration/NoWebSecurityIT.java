@@ -8,9 +8,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.security.web.SecurityFilterChain;
 
+@DirtiesContext
 @TestPropertySource(properties = {
     "spring.security.oauth2.client.registration.address-lookup.client-id=test-client",
     "spring.security.oauth2.client.registration.address-lookup.client-authentication-method=none",
