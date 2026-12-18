@@ -18,6 +18,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.bson.Document;
@@ -107,9 +108,11 @@ class NotificationSqsListenerTest {
 
         assertThat(loggedLinesOf(lines)).containsExactly(
             new LoggedLine(
+                Level.INFO,
                 "Received notification event",
-                DEFAULT_AGGREGATE_ID,
-                "receiveCount 1, bodyLength " + body.length()));
+                Map.of(
+                    "event.reference", DEFAULT_AGGREGATE_ID,
+                    "tenant.message", "receiveCount 1, bodyLength " + body.length())));
     }
 
     @Test
@@ -145,13 +148,17 @@ class NotificationSqsListenerTest {
 
         assertThat(loggedLinesOf(lines)).containsExactly(
             new LoggedLine(
+                Level.INFO,
                 "Received notification event",
-                "GBN-AG-26-000001",
-                "receiveCount 2, bodyLength " + body.length()),
+                Map.of(
+                    "event.reference", "GBN-AG-26-000001",
+                    "tenant.message", "receiveCount 2, bodyLength " + body.length())),
             new LoggedLine(
+                Level.DEBUG,
                 "Processing notification event",
-                "GBN-AG-26-000001",
-                NotificationLogFields.EVENT_TYPE + " NOTIFICATION_EDITED"));
+                Map.of(
+                    "event.reference", "GBN-AG-26-000001",
+                    "tenant.message", "eventType NOTIFICATION_EDITED")));
     }
 
     @ParameterizedTest

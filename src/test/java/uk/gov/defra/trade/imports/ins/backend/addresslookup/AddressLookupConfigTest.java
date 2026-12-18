@@ -8,10 +8,12 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.security.oauth2.client.OAuth2ClientAutoConfiguration;
@@ -184,14 +186,15 @@ class AddressLookupConfigTest {
                 .run(context -> assertThat(context).hasSingleBean(AddressLookupClient.class)));
 
         assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
+            Level.INFO,
             "Address lookup enabled",
-            null,
-            "apiUrl http://localhost:8087/addresses, "
-                + "entraTenantId 11111111-1111-1111-1111-111111111111, "
-                + "clientId 22222222-2222-2222-2222-222222222222, "
-                + "scope 33333333-3333-3333-3333-333333333333/.default, "
-                + "maxResults 100, "
-                + "stsEndpointOverride none (real AWS STS)"));
+            Map.of("tenant.message",
+                "apiUrl http://localhost:8087/addresses, "
+                    + "entraTenantId 11111111-1111-1111-1111-111111111111, "
+                    + "clientId 22222222-2222-2222-2222-222222222222, "
+                    + "scope 33333333-3333-3333-3333-333333333333/.default, "
+                    + "maxResults 100, "
+                    + "stsEndpointOverride none (real AWS STS)")));
     }
 
     /**

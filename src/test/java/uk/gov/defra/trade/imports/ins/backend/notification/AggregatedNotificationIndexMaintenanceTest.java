@@ -100,11 +100,14 @@ class AggregatedNotificationIndexMaintenanceTest {
             loggedBy(AggregatedNotificationIndexMaintenance.class, maintenance::afterPropertiesSet);
 
         assertThat(loggedLinesOf(lines)).containsExactly(
-            new LoggedLine("Dropped legacy Mongo index", null, "index status_sort_fields"),
             new LoggedLine(
+                Level.INFO,
+                "Dropped legacy Mongo index",
+                Map.of("tenant.message", "index status_sort_fields")),
+            new LoggedLine(
+                Level.INFO,
                 "Removed aggregated notifications with no organisation at startup",
-                null,
-                "removed 2, missingField organisationId"));
+                Map.of("tenant.message", "removed 2, missingField organisationId")));
         verify(mongoTemplate).remove(any(Query.class), eq(AggregatedNotification.class));
     }
 

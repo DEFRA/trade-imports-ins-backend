@@ -193,18 +193,18 @@ class AddressLookupClientTest {
         List<ILoggingEvent> lines = loggedBy(AddressLookupClient.class,
             () -> addressLookupClient.lookupByPostcode("AB1 2CD"));
 
-        assertThat(loggedLinesOf(lines)).containsExactly(
-            new LoggedLine(
-                "Address lookup refused the call",
-                null,
-                "wwwAuthenticate Bearer realm=\"lookup\""),
-            new LoggedLine(
-                "Address lookup completed",
-                null,
-                "searchedBy postcode, outcome FAILED, results 0"));
-        assertThat(keyValues(lines.get(0))).containsOnlyKeys(LogFields.HTTP_RESPONSE_STATUS_CODE, LogFields.TENANT_MESSAGE)
-            .containsEntry(LogFields.HTTP_RESPONSE_STATUS_CODE, 400);
-        assertThat(keyValues(lines.get(1))).containsOnlyKeys(LogFields.EVENT_DURATION, LogFields.TENANT_MESSAGE);
+        assertThat(lines).hasSize(2);
+        assertThat(loggedLinesOf(lines).get(0)).isEqualTo(new LoggedLine(
+            Level.WARN,
+            "Address lookup refused the call",
+            Map.of(
+                LogFields.HTTP_RESPONSE_STATUS_CODE, 400,
+                LogFields.TENANT_MESSAGE, "wwwAuthenticate Bearer realm=\"lookup\"")));
+        ILoggingEvent completed = lines.get(1);
+        assertThat(completed.getLevel()).isEqualTo(Level.INFO);
+        assertThat(completed.getFormattedMessage()).isEqualTo("Address lookup completed");
+        assertThat(keyValues(completed)).containsOnlyKeys(LogFields.EVENT_DURATION, LogFields.TENANT_MESSAGE)
+            .containsEntry(LogFields.TENANT_MESSAGE, "searchedBy postcode, outcome FAILED, results 0");
         assertThat(lines).allSatisfy(line -> assertThat(line.getKeyValuePairs().toString())
             .doesNotContain("AB1 2CD")
             .doesNotContain("Rate limit"));

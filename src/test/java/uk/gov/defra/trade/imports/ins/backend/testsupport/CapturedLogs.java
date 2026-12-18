@@ -101,10 +101,12 @@ public final class CapturedLogs {
     return event;
   }
 
-  public record LoggedLine(String message, String reference, String tenantMessage) {}
+  public record LoggedLine(Level level, String message, Map<String, Object> keyValues) {}
 
   public static List<LoggedLine> loggedLinesOf(List<ILoggingEvent> events) {
-    return events.stream().map(CapturedLogs::loggedLine).toList();
+    return events.stream()
+        .map(event -> new LoggedLine(event.getLevel(), event.getFormattedMessage(), keyValues(event)))
+        .toList();
   }
 
   public static void assertCause(
@@ -113,18 +115,6 @@ public final class CapturedLogs {
     assertThat(cause).isNotNull();
     assertThat(cause.getClassName()).isEqualTo(type.getName());
     assertThat(cause.getMessage()).isEqualTo(message);
-  }
-
-  private static LoggedLine loggedLine(ILoggingEvent event) {
-    Map<String, Object> keyValues = keyValues(event);
-    return new LoggedLine(
-        event.getFormattedMessage(),
-        textOf(keyValues.get("event.reference")),
-        textOf(keyValues.get("tenant.message")));
-  }
-
-  private static String textOf(Object value) {
-    return value == null ? null : value.toString();
   }
 
   public static void assertLogsStandInFor(
@@ -147,16 +137,27 @@ public final class CapturedLogs {
   }
 
   public static JsonNode asWrittenByEcsEncoder(ILoggingEvent event) {
+    EcsEventEncoder encoder = startedEcsEncoder();
+    try {
+      return encodedBy(encoder, event);
+    } finally {
+      encoder.stop();
+    }
+  }
+
+  public static EcsEventEncoder startedEcsEncoder() {
     EcsEventEncoder encoder = new EcsEventEncoder();
-    encoder.setContext((LoggerContext) LoggerFactory.getILoggerFactory());
+    encoder.setContext(new LoggerContext());
     encoder.setServiceName("trade-imports-ins-backend");
     encoder.start();
+    return encoder;
+  }
+
+  public static JsonNode encodedBy(EcsEventEncoder encoder, ILoggingEvent event) {
     try {
       return JSON.readTree(encoder.encode(event));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
-    } finally {
-      encoder.stop();
     }
   }
 }

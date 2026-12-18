@@ -6,19 +6,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.AGGREGATE_VERSION;
-import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.STORED_AGGREGATE_VERSION;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.JvmDefaultZoneExtension.EAST_OF_UTC;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.JvmDefaultZoneExtension.WEST_OF_UTC;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.UpsertedDocuments.lastUpsertUpdateDocument;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -190,9 +190,11 @@ class NotificationUpsertServiceTest {
         List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
 
         assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
+            Level.INFO,
             "Upserted aggregated notification",
-            NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-            AGGREGATE_VERSION + " 3"));
+            Map.of(
+                "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                "tenant.message", "aggregateVersion 3")));
     }
 
     @Test
@@ -210,9 +212,11 @@ class NotificationUpsertServiceTest {
         List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
 
         assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
+            Level.INFO,
             "Skipped stale event",
-            NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-            AGGREGATE_VERSION + " 3, " + STORED_AGGREGATE_VERSION + " 5"));
+            Map.of(
+                "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                "tenant.message", "aggregateVersion 3, storedAggregateVersion 5")));
     }
 
     @Test
@@ -225,13 +229,17 @@ class NotificationUpsertServiceTest {
 
         assertThat(loggedLinesOf(lines)).containsExactly(
             new LoggedLine(
+                Level.INFO,
                 "No trade-line description, dashboard commodity taken from commonName",
-                NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                AGGREGATE_VERSION + " 4"),
+                Map.of(
+                    "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                    "tenant.message", "aggregateVersion 4")),
             new LoggedLine(
+                Level.INFO,
                 "Upserted aggregated notification",
-                NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-                AGGREGATE_VERSION + " 4"));
+                Map.of(
+                    "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                    "tenant.message", "aggregateVersion 4")));
     }
 
     @Test

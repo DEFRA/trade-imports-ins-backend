@@ -16,7 +16,7 @@ import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 /**
  * Routes every outbound HTTP and HTTPS call through the proxy named by {@code cdp.proxyUrl}
  * ({@code HTTP_PROXY}, format {@code http://host:port}). With no proxy URL, calls connect
- * directly. A malformed proxy URL leaves calls direct and is logged with its credentials redacted.
+ * directly. A malformed proxy URL is logged with its credentials redacted.
  */
 @Configuration
 @Slf4j

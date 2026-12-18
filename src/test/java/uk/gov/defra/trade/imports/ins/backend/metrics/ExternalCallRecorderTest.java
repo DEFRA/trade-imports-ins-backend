@@ -1,9 +1,7 @@
 package uk.gov.defra.trade.imports.ins.backend.metrics;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
-import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.MONGODB_FIND;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.ExternalCallMeters.SQS_RECEIVE_MESSAGE;
@@ -18,6 +16,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
@@ -77,13 +76,15 @@ class ExternalCallRecorderTest {
         loggedBy(
             ExternalCallRecorder.class, () -> recorder.recordSuccess(SQS_RECEIVE_MESSAGE, Duration.ofMillis(2)));
 
-    ILoggingEvent line =
-        assertOneLine(lines, Level.INFO, "External call succeeded");
-    assertThat(keyValues(line))
-        .containsEntry("event.category", "external-call")
-        .containsEntry("event.action", "sqs/receive-message")
-        .containsEntry("event.outcome", "success")
-        .containsEntry("event.duration", 2_000_000L);
+    assertOneLineWithFields(
+        lines,
+        Level.INFO,
+        "External call succeeded",
+        Map.of(
+            "event.category", "external-call",
+            "event.action", "sqs/receive-message",
+            "event.outcome", "success",
+            "event.duration", 2_000_000L));
   }
 
   @Test

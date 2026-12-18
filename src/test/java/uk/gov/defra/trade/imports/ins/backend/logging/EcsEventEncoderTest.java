@@ -5,12 +5,14 @@ import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.HTTP_REQU
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TENANT_ID;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
 import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.URL_PATH;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.encodedBy;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.startedEcsEncoder;
 
 import lombok.extern.slf4j.Slf4j;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.ThrowingRunnable;
-import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.status.Status;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -19,9 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
 @Slf4j
@@ -29,15 +29,7 @@ class EcsEventEncoderTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-  private final EcsEventEncoder encoder = new EcsEventEncoder();
-
-  @BeforeEach
-  void startEncoder() {
-    var context = (LoggerContext) LoggerFactory.getILoggerFactory();
-    encoder.setContext(context);
-    encoder.setServiceName("trade-imports-ins-backend");
-    encoder.start();
-  }
+  private final EcsEventEncoder encoder = startedEcsEncoder();
 
   @AfterEach
   void clearMdc() {
@@ -188,8 +180,7 @@ class EcsEventEncoderTest {
     JsonNode line = encode(event);
 
     assertThat(line.has("foo")).isFalse();
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(status -> status.getMessage().contains("Field foo is not written"));
+    assertWarned("Field foo is not written");
   }
 
   @Test
@@ -202,12 +193,7 @@ class EcsEventEncoderTest {
 
     assertThat(line.has("error.id")).isFalse();
     assertThat(line.path("error").has("id")).isFalse();
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains("Field error.id is not written: the encoder writes no other error key"));
+    assertWarned("Field error.id is not written: the encoder writes no other error key");
   }
 
   @Test
@@ -244,13 +230,7 @@ class EcsEventEncoderTest {
     assertThat(text).doesNotContain("from the pair");
     assertThat(encode(event).path("error.type").asText())
         .isEqualTo("java.lang.IllegalStateException");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains(
-                        "Field error.type is not written: the line's throwable writes the error fields"));
+    assertWarned("Field error.type is not written: the line's throwable writes the error fields");
   }
 
   @Test
@@ -268,12 +248,7 @@ class EcsEventEncoderTest {
 
     assertThat(line.path("event").path("action").asText()).isEqualTo("first");
     assertThat(line.toString()).doesNotContain("second");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains("Field event.action is not written: the line already holds it"));
+    assertWarned("Field event.action is not written: the line already holds it");
   }
 
   @Test
@@ -290,12 +265,7 @@ class EcsEventEncoderTest {
 
     assertThat(line.path("http").path("request").asText()).isEqualTo("GET /notifications");
     assertThat(line.toString()).doesNotContain("\"method\"");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status
-                    .getMessage()
-                    .contains("Field http.request.method is not written: request holds a value"));
+    assertWarned("Field http.request.method is not written: request holds a value");
   }
 
   @Test
@@ -312,10 +282,7 @@ class EcsEventEncoderTest {
 
     assertThat(line.path("http").path("request").path("method").asText()).isEqualTo("GET");
     assertThat(line.path("http").path("request").isObject()).isTrue();
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(
-            status ->
-                status.getMessage().contains("Field http.request is not written: it holds an object"));
+    assertWarned("Field http.request is not written: it holds an object");
   }
 
   @Test
@@ -390,8 +357,7 @@ class EcsEventEncoderTest {
     assertThat(line.path("event").path("dataset").asText())
         .isEqualTo("trade-imports-ins-backend");
     assertThat(line.toString()).doesNotContain("from-the-caller");
-    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
-        .anyMatch(status -> status.getMessage().contains("Field event.dataset is not written"));
+    assertWarned("Field event.dataset is not written");
   }
 
   @Test
@@ -451,7 +417,14 @@ class EcsEventEncoderTest {
     return loggedBy(EcsEventEncoderTest.class, logging).getFirst();
   }
 
-  private JsonNode encode(ILoggingEvent event) throws IOException {
-    return JSON.readTree(encoder.encode(event));
+  private JsonNode encode(ILoggingEvent event) {
+    return encodedBy(encoder, event);
+  }
+
+  private void assertWarned(String text) {
+    assertThat(encoder.getContext().getStatusManager().getCopyOfStatusList())
+        .filteredOn(status -> status.getLevel() == Status.WARN)
+        .extracting(Status::getMessage)
+        .anyMatch(message -> message.contains(text));
   }
 }
