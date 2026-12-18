@@ -200,9 +200,8 @@ class AddressLookupClientTest {
             Map.of(
                 LogFields.HTTP_RESPONSE_STATUS_CODE, 400,
                 LogFields.TENANT_MESSAGE, "wwwAuthenticate Bearer realm=\"lookup\"")));
-        ILoggingEvent completed = lines.get(1);
-        assertThat(completed.getLevel()).isEqualTo(Level.INFO);
-        assertThat(completed.getFormattedMessage()).isEqualTo("Address lookup completed");
+        ILoggingEvent completed =
+            assertOneLine(lines.subList(1, 2), Level.INFO, "Address lookup completed");
         assertThat(keyValues(completed)).containsOnlyKeys(LogFields.EVENT_DURATION, LogFields.TENANT_MESSAGE)
             .containsEntry(LogFields.TENANT_MESSAGE, "searchedBy postcode, outcome FAILED, results 0");
         assertThat(lines).allSatisfy(line -> assertThat(line.getKeyValuePairs().toString())
@@ -276,13 +275,12 @@ class AddressLookupClientTest {
 
         assertThat(lookup.response().outcome()).isEqualTo(AddressLookupResponse.Outcome.RESULTS);
         assertThat(lines).hasSize(3);
-        assertThat(lines.get(0).getLevel()).isEqualTo(Level.WARN);
-        assertThat(lines.get(0).getFormattedMessage()).isEqualTo("Address lookup refused the call");
-        assertThat(keyValues(lines.get(0))).containsOnly(Map.entry(LogFields.HTTP_RESPONSE_STATUS_CODE, 401));
-        assertThat(lines.get(1).getLevel()).isEqualTo(Level.WARN);
-        assertThat(lines.get(1).getFormattedMessage())
-            .isEqualTo("Retrying address lookup with a fresh token");
-        assertThat(keyValues(lines.get(1))).isEmpty();
+        assertThat(loggedLinesOf(lines.subList(0, 2))).containsExactly(
+            new LoggedLine(
+                Level.WARN,
+                "Address lookup refused the call",
+                Map.of(LogFields.HTTP_RESPONSE_STATUS_CODE, 401)),
+            new LoggedLine(Level.WARN, "Retrying address lookup with a fresh token", Map.of()));
         OAuth2AuthorizedClient cached = authorizedClientService.loadAuthorizedClient(
             FederatedTokenConfig.CLIENT_REGISTRATION_ID, FederatedTokenConfig.CLIENT_REGISTRATION_ID);
         assertThat(cached).isNull();
