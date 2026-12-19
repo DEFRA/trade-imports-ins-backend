@@ -5,6 +5,20 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestToUriTemplate;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.FakeCallDelay.delayFakeCallByTwentyMillis;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -170,6 +184,49 @@ class AddressLookupClientTest {
     }
 
     @Test
+    void lookupByPostcode_shouldLogARefusalWithItsStatusAndNeitherTheSearchTermNorTheBody() {
+        mockServer.expect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+                .header("WWW-Authenticate", "Bearer realm=\"lookup\"")
+                .body("{\"message\":\"Rate limit exceeded for AB1 2CD\"}"));
+
+        List<ILoggingEvent> lines = loggedBy(AddressLookupClient.class,
+            () -> addressLookupClient.lookupByPostcode("AB1 2CD"));
+
+        assertThat(lines).hasSize(2);
+        assertThat(loggedLinesOf(lines).get(0)).isEqualTo(new LoggedLine(
+            Level.WARN,
+            "Address lookup refused the call",
+            Map.of(
+                LogFields.HTTP_RESPONSE_STATUS_CODE, 400,
+                LogFields.TENANT_MESSAGE, "wwwAuthenticate Bearer realm=\"lookup\"")));
+        ILoggingEvent completed =
+            assertOneLine(lines.subList(1, 2), Level.INFO, "Address lookup completed");
+        assertThat(keyValues(completed)).containsOnlyKeys(LogFields.EVENT_DURATION, LogFields.TENANT_MESSAGE)
+            .containsEntry(LogFields.TENANT_MESSAGE, "searchedBy postcode, outcome FAILED, results 0");
+        assertThat(lines).allSatisfy(line -> assertThat(line.getKeyValuePairs().toString())
+            .doesNotContain("AB1 2CD")
+            .doesNotContain("Rate limit"));
+    }
+
+    @Test
+    void lookupByPostcode_shouldLogTheCompletedSearchWithItsDurationInNanoseconds() {
+        mockServer.expect(method(HttpMethod.GET))
+            .andRespond(request -> {
+                delayFakeCallByTwentyMillis();
+                return withStatus(HttpStatus.NO_CONTENT).createResponse(request);
+            });
+
+        LookupWithLogs lookup = lookupByPostcodeCapturingLogs(addressLookupClient);
+
+        ILoggingEvent line = assertOneLine(lookup.lines(), Level.INFO, "Address lookup completed");
+        assertThat(keyValues(line)).containsOnlyKeys(LogFields.EVENT_DURATION, LogFields.TENANT_MESSAGE)
+            .containsEntry(LogFields.TENANT_MESSAGE, "searchedBy postcode, outcome NO_RESULTS, results 0");
+        assertThat((Long) keyValues(line).get(LogFields.EVENT_DURATION))
+            .isGreaterThanOrEqualTo(Duration.ofMillis(10).toNanos());
+    }
+
+    @Test
     void lookupByPostcode_shouldFail_whenTheLookupTimesOut() {
         RestClient.Builder builder = RestClient.builder()
             .requestFactory((uri, httpMethod) -> {
@@ -177,10 +234,12 @@ class AddressLookupClientTest {
             });
         AddressLookupClient client = client(builder, fixedTokenManager());
 
-        AddressLookupResponse response = client.lookupByPostcode("SW1A 1AA");
+        LookupWithLogs lookup = lookupByPostcodeCapturingLogs(client);
 
-        assertThat(response.outcome()).isEqualTo(AddressLookupResponse.Outcome.FAILED);
-        assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.TIMEOUT);
+        assertThat(lookup.response().outcome()).isEqualTo(AddressLookupResponse.Outcome.FAILED);
+        assertThat(lookup.response().failureReason()).isEqualTo(AddressLookupResponse.FailureReason.TIMEOUT);
+        assertOneSearchFailureLine(
+            lookup.lines(), "Address lookup timed out or was unreachable", ResourceAccessException.class);
     }
 
     @Test
@@ -190,10 +249,12 @@ class AddressLookupClientTest {
         };
         AddressLookupClient client = client(RestClient.builder(), failingManager);
 
-        AddressLookupResponse response = client.lookupByPostcode("SW1A 1AA");
+        LookupWithLogs lookup = lookupByPostcodeCapturingLogs(client);
 
-        assertThat(response.outcome()).isEqualTo(AddressLookupResponse.Outcome.FAILED);
-        assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.TOKEN_FAILED);
+        assertThat(lookup.response().outcome()).isEqualTo(AddressLookupResponse.Outcome.FAILED);
+        assertThat(lookup.response().failureReason()).isEqualTo(AddressLookupResponse.FailureReason.TOKEN_FAILED);
+        assertOneSearchFailureLine(
+            lookup.lines(), "Address lookup token exchange failed", OAuth2AuthorizationException.class);
     }
 
     @Test
@@ -209,9 +270,17 @@ class AddressLookupClientTest {
                 """));
         AddressLookupClient client = client(restClientBuilder, fixedTokenManager(), authorizedClientService);
 
-        AddressLookupResponse response = client.lookupByPostcode("SW1A 1AA");
+        LookupWithLogs lookup = lookupByPostcodeCapturingLogs(client);
+        List<ILoggingEvent> lines = lookup.lines();
 
-        assertThat(response.outcome()).isEqualTo(AddressLookupResponse.Outcome.RESULTS);
+        assertThat(lookup.response().outcome()).isEqualTo(AddressLookupResponse.Outcome.RESULTS);
+        assertThat(lines).hasSize(3);
+        assertThat(loggedLinesOf(lines.subList(0, 2))).containsExactly(
+            new LoggedLine(
+                Level.WARN,
+                "Address lookup refused the call",
+                Map.of(LogFields.HTTP_RESPONSE_STATUS_CODE, 401)),
+            new LoggedLine(Level.WARN, "Retrying address lookup with a fresh token", Map.of()));
         OAuth2AuthorizedClient cached = authorizedClientService.loadAuthorizedClient(
             FederatedTokenConfig.CLIENT_REGISTRATION_ID, FederatedTokenConfig.CLIENT_REGISTRATION_ID);
         assertThat(cached).isNull();
@@ -239,10 +308,28 @@ class AddressLookupClientTest {
         };
         AddressLookupClient client = client(RestClient.builder(), failingManager);
 
-        AddressLookupResponse response = client.lookupByPostcode("SW1A 1AA");
+        LookupWithLogs lookup = lookupByPostcodeCapturingLogs(client);
 
-        assertThat(response.outcome()).isEqualTo(AddressLookupResponse.Outcome.FAILED);
-        assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.STS_FAILED);
+        assertThat(lookup.response().outcome()).isEqualTo(AddressLookupResponse.Outcome.FAILED);
+        assertThat(lookup.response().failureReason()).isEqualTo(AddressLookupResponse.FailureReason.STS_FAILED);
+        assertOneSearchFailureLine(
+            lookup.lines(), "Address lookup could not mint an STS assertion", SdkClientException.class);
+    }
+
+    private record LookupWithLogs(AddressLookupResponse response, List<ILoggingEvent> lines) {}
+
+    private static LookupWithLogs lookupByPostcodeCapturingLogs(AddressLookupClient client) {
+        AtomicReference<AddressLookupResponse> response = new AtomicReference<>();
+        List<ILoggingEvent> lines = loggedBy(AddressLookupClient.class,
+            () -> response.set(client.lookupByPostcode("SW1A 1AA")));
+        return new LookupWithLogs(response.get(), lines);
+    }
+
+    private static void assertOneSearchFailureLine(
+        List<ILoggingEvent> lines, String message, Class<? extends Throwable> thrown) {
+        ILoggingEvent line = assertOneLine(lines, Level.WARN, message);
+        assertThat(keyValues(line)).containsOnly(Map.entry(LogFields.TENANT_MESSAGE, "searchedBy postcode"));
+        assertThat(line.getThrowableProxy().getClassName()).isEqualTo(thrown.getName());
     }
 
     private static AddressLookupClient client(

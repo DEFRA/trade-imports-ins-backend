@@ -1,13 +1,20 @@
 package uk.gov.defra.trade.imports.ins.backend.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static uk.gov.defra.trade.imports.ins.backend.filter.TraderOrganisationHeaderFilter.ORGANISATION_ID_HEADER;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TENANT_ID;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.List;
+import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -69,6 +78,21 @@ class TraderOrganisationHeaderFilterTest {
     }
 
     @Test
+    void doFilter_shouldPutTheOrganisationIdOnLinesOfTheRequestAndClearItAfterwards() {
+        MockHttpServletRequest request = getNotificationsRequest();
+        request.addHeader(ORGANISATION_ID_HEADER, "5900001");
+        FilterChain loggingChain = (servletRequest, servletResponse) ->
+            LoggerFactory.getLogger(TraderOrganisationHeaderFilterTest.class).info("Handled the request");
+
+        List<ILoggingEvent> lines = loggedBy(TraderOrganisationHeaderFilterTest.class,
+            () -> filter.doFilter(request, new MockHttpServletResponse(), loggingChain));
+
+        assertThat(lines).singleElement()
+            .satisfies(line -> assertThat(line.getMDCPropertyMap()).containsEntry(TENANT_ID, "5900001"));
+        assertThat(MDC.get(TENANT_ID)).isNull();
+    }
+
+    @Test
     void doFilter_shouldReturnBadRequestProblem_whenOrganisationHeaderIsMissing() throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -90,6 +114,18 @@ class TraderOrganisationHeaderFilterTest {
 
         verify(chain, never()).doFilter(any(), any());
         assertBadRequestProblem(response);
+    }
+
+    @Test
+    void doFilter_shouldLogOneWarningWithTheRefusalReason_whenOrganisationHeaderIsMissing() {
+        List<ILoggingEvent> lines = loggedBy(TraderOrganisationHeaderFilter.class,
+            () -> filter.doFilter(getNotificationsRequest(), new MockHttpServletResponse(), chain));
+
+        assertOneLineWithFields(
+            lines,
+            Level.WARN,
+            "Refused request",
+            Map.of("event.reason", "organisation-header-missing"));
     }
 
     private static void assertBadRequestProblem(MockHttpServletResponse response) throws Exception {

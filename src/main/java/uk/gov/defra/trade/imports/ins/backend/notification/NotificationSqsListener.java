@@ -12,6 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 
 @Slf4j
@@ -44,29 +47,37 @@ public class NotificationSqsListener {
     }
 
     private void handle(String body, String aggregateId, String receiveCount) {
-        log.info("Received notification event: aggregateId={}, receiveCount={}, bodyLength={}",
-            aggregateId, receiveCount, body != null ? body.length() : 0);
+        LogFields.withTenantMessage(
+                NotificationLogFields.withNotification(log.atInfo(), aggregateId),
+                NamedValuesText.of(
+                    "receiveCount", receiveCount,
+                    "bodyLength", body != null ? body.length() : 0))
+            .log("Received notification event");
 
         if (aggregateId == null || aggregateId.isBlank()) {
-            throw new SqsNonRetryableException("Missing or blank MESSAGE_GROUP_ID: " + aggregateId);
+            throw new SqsNonRetryableException("Missing or blank MESSAGE_GROUP_ID");
         }
 
         if (body == null || body.isBlank()) {
-            throw new SqsNonRetryableException("Empty message body for aggregateId=" + aggregateId);
+            throw new SqsNonRetryableException("Empty message body");
         }
 
         JsonNode parsedBody;
         try {
             parsedBody = objectMapper.readTree(body);
         } catch (JsonProcessingException e) {
-            throw new SqsNonRetryableException("Message body is not valid JSON for aggregateId=" + aggregateId, e);
+            throw new SqsNonRetryableException(
+                "Message body is not valid JSON", ExceptionWithoutInput.standingInFor(e));
         }
 
         String eventType = parsedBody.path("eventType").asText();
-        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType).orElseThrow(() ->
-            new SqsNonRetryableException("Unrecognised eventType=" + eventType + " for aggregateId=" + aggregateId));
+        OutboxEventType resolved = OutboxEventType.fromWireValue(eventType)
+            .orElseThrow(() -> new UnrecognisedEventTypeException(eventType));
 
-        log.debug("Processing eventType={} aggregateId={}", resolved, aggregateId);
+        LogFields.withTenantMessage(
+                NotificationLogFields.withNotification(log.atDebug(), aggregateId),
+                NamedValuesText.of(NotificationLogFields.EVENT_TYPE, resolved))
+            .log("Processing notification event");
         switch (upsertService.upsert(parsedBody)) {
             case STORED -> messageMetrics.recordProcessed();
             case SKIPPED_STALE -> messageMetrics.recordSkipped();

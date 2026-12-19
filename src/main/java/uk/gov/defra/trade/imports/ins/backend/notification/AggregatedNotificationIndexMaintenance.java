@@ -9,6 +9,8 @@ import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * Drops the legacy {@code status_sort_fields} index so Spring Data can create
@@ -31,18 +33,25 @@ public class AggregatedNotificationIndexMaintenance implements InitializingBean 
         IndexOperations indexOps = mongoTemplate.indexOps(AggregatedNotification.class);
         try {
             indexOps.dropIndex(LEGACY_STATUS_SORT_INDEX);
-            log.info("Dropped legacy Mongo index {}", LEGACY_STATUS_SORT_INDEX);
+            LogFields.withTenantMessage(
+                    log.atInfo(), NamedValuesText.of("index", LEGACY_STATUS_SORT_INDEX))
+                .log("Dropped legacy Mongo index");
         } catch (RuntimeException exception) {
-            log.debug("No legacy index {} to drop", LEGACY_STATUS_SORT_INDEX, exception);
+            LogFields.withTenantMessage(
+                    log.atDebug(), NamedValuesText.of("index", LEGACY_STATUS_SORT_INDEX))
+                .setCause(exception)
+                .log("No legacy index to drop");
         }
 
         if (deleteMissingOrganisationIdAtStartup) {
             long removed = deleteNotificationsWithoutOrganisationId();
             if (removed > 0) {
-                log.info(
-                    "Removed {} aggregated notifications with no {} at startup",
-                    removed,
-                    AggregatedNotification.ORGANISATION_ID_FIELD);
+                LogFields.withTenantMessage(
+                        log.atInfo(),
+                        NamedValuesText.of(
+                            "removed", removed,
+                            "missingField", AggregatedNotification.ORGANISATION_ID_FIELD))
+                    .log("Removed aggregated notifications with no organisation at startup");
             }
         }
     }

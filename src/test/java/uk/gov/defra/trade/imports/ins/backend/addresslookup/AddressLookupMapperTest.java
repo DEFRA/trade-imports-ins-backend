@@ -1,8 +1,16 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertLogsStandInFor;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -76,9 +84,21 @@ class AddressLookupMapperTest {
 
     @Test
     void map_shouldReturnFailed_for200WhoseJsonIsMalformed() {
-        AddressLookupResponse response = mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ not json");
+        AddressLookupResponse response =
+            mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ Alice Example");
 
         assertThat(response.failureReason()).isEqualTo(AddressLookupResponse.FailureReason.NON_JSON_200);
+    }
+
+    @Test
+    void map_shouldLogTheMalformedJsonWithoutTheBody_for200WhoseJsonIsMalformed() {
+        List<ILoggingEvent> lines = loggedBy(AddressLookupMapper.class, Level.WARN,
+            () -> mapper.map(QUERY, HttpStatus.OK, MediaType.APPLICATION_JSON, "{ Alice Example"));
+
+        ILoggingEvent line = assertOneLine(
+            lines, Level.WARN, "Address lookup returned a 200 that did not parse as the expected shape");
+        assertThat(keyValues(line)).isEmpty();
+        assertLogsStandInFor(line, JsonParseException.class);
     }
 
     @Test

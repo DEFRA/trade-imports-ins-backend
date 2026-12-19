@@ -22,6 +22,8 @@ import lombok.extern.slf4j.Slf4j;
 import software.amazon.cloudwatchlogs.emf.logger.MetricsLogger;
 import software.amazon.cloudwatchlogs.emf.model.DimensionSet;
 import software.amazon.cloudwatchlogs.emf.model.Unit;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * Publishes timers, distribution summaries, counters and gauges to CloudWatch as Embedded Metric
@@ -33,7 +35,7 @@ import software.amazon.cloudwatchlogs.emf.model.Unit;
  * {@code bytes} publishes as Bytes and one with any other base unit as None. With no base unit, a
  * distribution summary publishes as Count and a gauge as None. Long task timers, function
  * counters, function timers and time gauges are not published. A meter that fails to publish is
- * logged with its name and tags, and the rest are still published.
+ * logged with its name, and the rest are still published.
  */
 @Slf4j
 public class EmfMeterRegistry extends StepMeterRegistry {
@@ -115,7 +117,9 @@ public class EmfMeterRegistry extends StepMeterRegistry {
       try {
         publishReadings(meter, takeReadings(meter));
       } catch (RuntimeException e) {
-        log.warn("Could not publish meter {}", meter.getId(), e);
+        LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("meter", meter.getId().getName()))
+            .setCause(e)
+            .log("Could not publish meter");
       }
     }
   }

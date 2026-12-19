@@ -1,5 +1,8 @@
 package uk.gov.defra.trade.imports.ins.backend.notification;
 
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.EVENT_TYPE;
+import static uk.gov.defra.trade.imports.ins.backend.notification.NotificationLogFields.SQS_MESSAGE_ID;
+
 import io.awspring.cloud.sqs.listener.SqsHeaders;
 import io.awspring.cloud.sqs.listener.errorhandler.ErrorHandler;
 import java.util.Objects;
@@ -11,6 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.ins.backend.logging.TraceContext;
 
 @Slf4j
@@ -36,14 +41,30 @@ public class NotificationErrorHandler implements ErrorHandler<Object> {
         UUID messageId = headers.getId();
         if (retryable.isPresent()) {
             messageMetrics.recordRetried();
-            log.warn("Retryable error, message left for retry: aggregateId={}, messageId={}",
-                aggregateId, messageId, t);
+            LogFields.withTenantMessage(
+                    NotificationLogFields.withNotification(
+                        log.atWarn(), Objects.toString(aggregateId, null)),
+                    NamedValuesText.of(SQS_MESSAGE_ID, messageId))
+                .setCause(classifiedCause(t).orElse(t))
+                .log("Retryable error, message left for retry");
             throw retryable.get();
         }
 
         messageMetrics.recordDiscarded();
-        log.error("Non-retryable error, message will be deleted: aggregateId={}, messageId={}",
-            aggregateId, messageId, t);
+        LogFields.withTenantMessage(
+                NotificationLogFields.withNotification(
+                    log.atError(), Objects.toString(aggregateId, null)),
+                NamedValuesText.of(SQS_MESSAGE_ID, messageId, EVENT_TYPE, refusedEventType(t)))
+            .setCause(classifiedCause(t).orElse(t))
+            .log("Non-retryable error, message will be deleted");
+    }
+
+    private String refusedEventType(Throwable t) {
+        return classifiedCause(t)
+            .filter(UnrecognisedEventTypeException.class::isInstance)
+            .map(UnrecognisedEventTypeException.class::cast)
+            .map(UnrecognisedEventTypeException::getEventType)
+            .orElse(null);
     }
 
     private Optional<Throwable> classifiedCause(Throwable t) {

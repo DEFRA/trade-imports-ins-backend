@@ -6,9 +6,18 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -17,6 +26,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 
 @WebMvcTest(AddressLookupController.class)
 @ActiveProfiles("local")
@@ -67,6 +78,27 @@ class AddressLookupControllerTest {
             .andExpect(jsonPath("$.query.term").value("Buckingham Palace"));
 
         verify(addressLookupClient).lookupByFind("Buckingham Palace");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("lookupRequests")
+    void lookup_shouldLogWhichSearchRanAndNoSearchTerm(
+        String parameters, RequestBuilder request, String searchedBy) {
+        List<ILoggingEvent> lines = loggedBy(AddressLookupController.class, Level.INFO,
+            () -> mockMvc.perform(request));
+
+        assertOneLineWithFields(
+            lines, Level.INFO, "Searching address lookup", Map.of(LogFields.TENANT_MESSAGE, searchedBy));
+    }
+
+    private static Stream<Arguments> lookupRequests() {
+        return Stream.of(
+            Arguments.of("find given",
+                get("/address-lookup").param("find", "Buckingham Palace"), "searchedBy find"),
+            Arguments.of("postcode given",
+                get("/address-lookup").param("postcode", "SW1A 2AA"), "searchedBy postcode"),
+            Arguments.of("no parameters, so the default postcode",
+                get("/address-lookup"), "searchedBy postcode"));
     }
 
     @Test

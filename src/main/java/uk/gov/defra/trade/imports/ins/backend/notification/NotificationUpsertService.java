@@ -14,6 +14,8 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 @Slf4j
 @Service
@@ -100,12 +102,19 @@ public class NotificationUpsertService {
         try {
             mongoTemplate.upsert(query, update, AggregatedNotification.class);
         } catch (DuplicateKeyException _) {
-            log.info("Skipped stale event: aggregateId={}, aggregateVersion={}, storedAggregateVersion={}",
-                aggregateId, incomingVersion, storedVersion(aggregateId));
+            LogFields.withTenantMessage(
+                    NotificationLogFields.withNotification(log.atInfo(), aggregateId),
+                    NamedValuesText.of(
+                        NotificationLogFields.AGGREGATE_VERSION, incomingVersion,
+                        NotificationLogFields.STORED_AGGREGATE_VERSION, storedVersion(aggregateId)))
+                .log("Skipped stale event");
             return Outcome.SKIPPED_STALE;
         }
 
-        log.info("Upserted aggregatedNotification: aggregateId={}, aggregateVersion={}", aggregateId, incomingVersion);
+        LogFields.withTenantMessage(
+                NotificationLogFields.withNotification(log.atInfo(), aggregateId),
+                NamedValuesText.of(NotificationLogFields.AGGREGATE_VERSION, incomingVersion))
+            .log("Upserted aggregated notification");
         return Outcome.STORED;
     }
 
@@ -124,10 +133,10 @@ public class NotificationUpsertService {
         }
         commodity = text(firstTradeLine.path("commonName"));
         if (commodity != null) {
-            log.info(
-                "No trade-line description, dashboard commodity taken from commonName: aggregateId={}, aggregateVersion={}",
-                aggregateId,
-                incomingVersion);
+            LogFields.withTenantMessage(
+                    NotificationLogFields.withNotification(log.atInfo(), aggregateId),
+                    NamedValuesText.of(NotificationLogFields.AGGREGATE_VERSION, incomingVersion))
+                .log("No trade-line description, dashboard commodity taken from commonName");
         }
         return commodity;
     }
