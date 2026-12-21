@@ -1,23 +1,20 @@
 package uk.gov.defra.trade.imports.ins.backend.configuration.tls;
 
-import java.util.Base64;
-import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.io.ByteArrayInputStream;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.Base64;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * Loads the custom X.509 certificate held base64-encoded in {@code cdp.certificate}. Returns
- * {@code null} when none is set or it cannot be parsed, so the application still starts.
+ * {@code null} when none is set or the decoded bytes cannot be parsed as a certificate, and throws
+ * {@link IllegalArgumentException} when the value is not base64.
  */
 @Component
 @Slf4j
@@ -49,8 +46,10 @@ public class CertificateLoader {
             ByteArrayInputStream certStream = new ByteArrayInputStream(certData);
             cert = (X509Certificate) cf.generateCertificate(certStream);
 
-            log.info("Successfully loaded certificate: (Subject: {})",
-                cert.getSubjectX500Principal().getName());
+            LogFields.withTenantMessage(
+                    log.atInfo(),
+                    NamedValuesText.of("subject", cert.getSubjectX500Principal().getName()))
+                .log("Successfully loaded certificate");
 
         } catch (CertificateException e) {
             log.error("Failed to parse the custom certificate; continuing without it", e);

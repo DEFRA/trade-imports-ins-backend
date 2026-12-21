@@ -3,8 +3,16 @@ package uk.gov.defra.trade.imports.ins.backend.exceptions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static uk.gov.defra.trade.imports.ins.backend.logging.TraceContext.MDC_TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TRACE_ID;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.asWrittenByEcsEncoder;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertLogsStandInFor;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLine;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFieldsAndCause;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.keyValues;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -43,7 +51,7 @@ class GlobalExceptionHandlerTest {
     void handleValidationException_shouldReturnBadRequestWithFieldErrors() {
         // Given
         String traceId = "test-trace-123";
-        MDC.put(MDC_TRACE_ID, traceId);
+        MDC.put(TRACE_ID, traceId);
 
         MethodArgumentNotValidException exception = createValidationException(
             new FieldError("notification", "origin", "must not be null"),
@@ -93,7 +101,7 @@ class GlobalExceptionHandlerTest {
     void handleConstraintViolationException_shouldReturnBadRequestWithFieldErrors() {
         // Given
         String traceId = "test-trace-321";
-        MDC.put(MDC_TRACE_ID, traceId);
+        MDC.put(TRACE_ID, traceId);
         ConstraintViolationException exception = createConstraintViolationException(
             "findAll.page", "must be greater than or equal to 1");
 
@@ -138,7 +146,7 @@ class GlobalExceptionHandlerTest {
     void handleNotFoundException_shouldReturnNotFound() {
         // Given
         String traceId = "test-trace-456";
-        MDC.put(MDC_TRACE_ID, traceId);
+        MDC.put(TRACE_ID, traceId);
         NotFoundException exception = new NotFoundException("Notification with id 12345 not found");
 
         // When
@@ -176,7 +184,7 @@ class GlobalExceptionHandlerTest {
     void handleConflictException_shouldReturnConflict() {
         // Given
         String traceId = "test-trace-789";
-        MDC.put(MDC_TRACE_ID, traceId);
+        MDC.put(TRACE_ID, traceId);
         ConflictException exception = new ConflictException("Notification with reference DRAFT.IMP.2026.001 already exists");
 
         // When
@@ -214,7 +222,7 @@ class GlobalExceptionHandlerTest {
     void handleException_shouldReturnInternalServerError_forRuntimeException() {
         // Given
         String traceId = "test-trace-999";
-        MDC.put(MDC_TRACE_ID, traceId);
+        MDC.put(TRACE_ID, traceId);
         RuntimeException exception = new RuntimeException("Unexpected database error");
 
         // When
@@ -228,6 +236,73 @@ class GlobalExceptionHandlerTest {
         assertThat(problemDetail.getType()).isEqualTo(URI.create("https://api.cdp.defra.cloud/problems/internal-error"));
         assertThat(problemDetail.getProperties()).containsKey("traceId");
         assertThat(problemDetail.getProperties().get("traceId")).isEqualTo(traceId);
+    }
+
+    @Test
+    void handleException_shouldLogOneErrorWithAFixedMessageAndTheThrowable() {
+        MDC.put(TRACE_ID, "trace-9");
+        RuntimeException exception = new RuntimeException("database down");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.ERROR,
+            "Unexpected error",
+            Map.of(),
+            RuntimeException.class,
+            "database down");
+    }
+
+    @Test
+    void handleConstraintViolationException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        ConstraintViolationException exception = createConstraintViolationException(
+            "findAll.page", "must be greater than or equal to 1");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class,
+            () -> exceptionHandler.handleConstraintViolationException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Constraint violation",
+            Map.of(),
+            ConstraintViolationException.class,
+            exception.getMessage());
+    }
+
+    @Test
+    void handleNotFoundException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        NotFoundException exception = new NotFoundException("Notification with id 12345 not found");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleNotFoundException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Resource not found",
+            Map.of(),
+            NotFoundException.class,
+            "Notification with id 12345 not found");
+    }
+
+    @Test
+    void handleConflictException_shouldLogOneWarningWithAFixedMessageAndTheThrowable() {
+        ConflictException exception = new ConflictException("Notification already exists");
+
+        List<ILoggingEvent> lines = loggedBy(
+            GlobalExceptionHandler.class, () -> exceptionHandler.handleConflictException(exception));
+
+        assertOneLineWithFieldsAndCause(
+            lines,
+            Level.WARN,
+            "Resource conflict",
+            Map.of(),
+            ConflictException.class,
+            "Notification already exists");
     }
 
     @Test
@@ -285,6 +360,23 @@ class GlobalExceptionHandlerTest {
         when(violation.getMessage()).thenReturn(message);
 
         return new ConstraintViolationException(Set.of(violation));
+    }
+
+    @Test
+    void handleValidationException_shouldLogTheStandInAndNoRejectedValue() {
+        MethodArgumentNotValidException exception = createValidationException(
+            new FieldError(
+                "notification", "origin", "rejected-origin-value", false, null, null, "must not be null"));
+
+        ILoggingEvent line = assertOneLine(
+            loggedBy(GlobalExceptionHandler.class, Level.WARN,
+                () -> exceptionHandler.handleValidationException(exception)),
+            Level.WARN,
+            "Validation error");
+
+        assertThat(keyValues(line)).isEmpty();
+        assertLogsStandInFor(line, MethodArgumentNotValidException.class);
+        assertThat(asWrittenByEcsEncoder(line).toString()).doesNotContain("rejected-origin-value");
     }
 
     private MethodArgumentNotValidException createValidationException(FieldError... fieldErrors) {

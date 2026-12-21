@@ -6,6 +6,8 @@ package uk.gov.defra.trade.imports.ins.backend.testsupport;
 public final class NotificationEventEnvelope {
 
     public static final String DEFAULT_AGGREGATE_ID = "agg-1";
+    public static final String PREFIXED_AGGREGATE_ID =
+        "Imports.Notification.GBN-AG." + DEFAULT_AGGREGATE_ID;
     public static final String DEFAULT_ORGANISATION_ID = "5900001";
     public static final String NOTIFICATION_EDITED =
         "uk.gov.defra.imports.notification.NotificationEdited";

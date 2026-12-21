@@ -6,13 +6,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedBy;
+import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.loggedLinesOf;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.JvmDefaultZoneExtension.EAST_OF_UTC;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.JvmDefaultZoneExtension.WEST_OF_UTC;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.UpsertedDocuments.lastUpsertUpdateDocument;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +33,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.JvmDefaultZoneExtension;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
 
@@ -176,6 +183,66 @@ class NotificationUpsertServiceTest {
     }
 
     @Test
+    void upsert_shouldLogTheReferenceAndVersionUnderAFixedMessage_whenTheUpsertSucceeds() throws Exception {
+        JsonNode body = mapper.readTree(
+            fullNotificationEdited(NotificationEventEnvelope.PREFIXED_AGGREGATE_ID, 3));
+
+        List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
+
+        assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
+            Level.INFO,
+            "Upserted aggregated notification",
+            Map.of(
+                "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                "tenant.message", "aggregateVersion 3")));
+    }
+
+    @Test
+    void upsert_shouldLogTheReferenceAndBothVersionsUnderAFixedMessage_whenTheEventIsStale() throws Exception {
+        JsonNode body = mapper.readTree(
+            fullNotificationEdited(NotificationEventEnvelope.PREFIXED_AGGREGATE_ID, 3));
+        when(mongoTemplate.upsert(any(Query.class), any(Update.class), eq(AggregatedNotification.class)))
+            .thenThrow(new DuplicateKeyException("E11000 duplicate key error collection: notifications"));
+        AggregatedNotification stored = AggregatedNotification.builder()
+            .aggregateId(NotificationEventEnvelope.DEFAULT_AGGREGATE_ID)
+            .aggregateVersion(5L)
+            .build();
+        when(mongoTemplate.findOne(any(Query.class), eq(AggregatedNotification.class))).thenReturn(stored);
+
+        List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
+
+        assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(
+            Level.INFO,
+            "Skipped stale event",
+            Map.of(
+                "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                "tenant.message", "aggregateVersion 3, storedAggregateVersion 5")));
+    }
+
+    @Test
+    void upsert_shouldLogTheBareReferenceUnderAFixedMessage_whenTheCommodityComesFromTheCommonName()
+            throws Exception {
+        JsonNode body = mapper.readTree(
+            commonNameOnlyEdited(NotificationEventEnvelope.PREFIXED_AGGREGATE_ID, 4));
+
+        List<ILoggingEvent> lines = loggedBy(NotificationUpsertService.class, () -> service.upsert(body));
+
+        assertThat(loggedLinesOf(lines)).containsExactly(
+            new LoggedLine(
+                Level.INFO,
+                "No trade-line description, dashboard commodity taken from commonName",
+                Map.of(
+                    "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                    "tenant.message", "aggregateVersion 4")),
+            new LoggedLine(
+                Level.INFO,
+                "Upserted aggregated notification",
+                Map.of(
+                    "event.reference", NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+                    "tenant.message", "aggregateVersion 4")));
+    }
+
+    @Test
     void upsert_shouldSetVersionLastUpdatedAndOrganisation_whenLifecycleEventHasNoData() throws Exception {
         JsonNode body = mapper.readTree(
             NotificationEventEnvelope.headerOnly("agg-1", 2, ORGANISATION_ID));
@@ -226,22 +293,8 @@ class NotificationUpsertServiceTest {
 
     @Test
     void upsert_shouldStoreCommodityFromCommonName_whenDescriptionMissing() throws Exception {
-        JsonNode body = mapper.readTree(NotificationEventEnvelope.withData(
-            NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
-            1,
-            ORGANISATION_ID,
-            NotificationEventEnvelope.NOTIFICATION_EDITED,
-            """
-            {
-              "specifiedConsignment": {
-                "includedConsignmentItem": [{
-                  "includedTradeLineItem": [{
-                    "commonName": "Domestic cattle"
-                  }]
-                }]
-              }
-            }
-            """));
+        JsonNode body = mapper.readTree(
+            commonNameOnlyEdited(NotificationEventEnvelope.DEFAULT_AGGREGATE_ID, 1));
 
         service.upsert(body);
 
@@ -314,12 +367,35 @@ class NotificationUpsertServiceTest {
     }
 
     private static String fullNotificationEdited(long version) {
+        return fullNotificationEdited(NotificationEventEnvelope.DEFAULT_AGGREGATE_ID, version);
+    }
+
+    private static String fullNotificationEdited(String aggregateId, long version) {
         return NotificationEventEnvelope.withData(
-            NotificationEventEnvelope.DEFAULT_AGGREGATE_ID,
+            aggregateId,
             version,
             ORGANISATION_ID,
             NotificationEventEnvelope.NOTIFICATION_EDITED,
             NOTIFICATION_EDITED_DATA);
+    }
+
+    private static String commonNameOnlyEdited(String aggregateId, long version) {
+        return NotificationEventEnvelope.withData(
+            aggregateId,
+            version,
+            ORGANISATION_ID,
+            NotificationEventEnvelope.NOTIFICATION_EDITED,
+            """
+            {
+              "specifiedConsignment": {
+                "includedConsignmentItem": [{
+                  "includedTradeLineItem": [{
+                    "commonName": "Domestic cattle"
+                  }]
+                }]
+              }
+            }
+            """);
     }
 
     private static final String NOTIFICATION_EDITED_DATA = """

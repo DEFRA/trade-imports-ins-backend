@@ -7,6 +7,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 
 /**
  * Maps a DEFRA {@code GET /addresses} HTTP outcome onto {@link AddressLookupResponse}.
@@ -46,7 +47,9 @@ class AddressLookupMapper {
                 : api.results().stream().map(AddressLookupMapper::toAddress).toList();
             return AddressLookupResponse.results(query, addresses, parseTotalResults(api.header()));
         } catch (JsonProcessingException ex) {
-            log.warn("Address lookup returned a 200 that did not parse as the expected shape", ex);
+            log.atWarn()
+                .setCause(ExceptionWithoutInput.standingInFor(ex))
+                .log("Address lookup returned a 200 that did not parse as the expected shape");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.NON_JSON_200);
         }
     }

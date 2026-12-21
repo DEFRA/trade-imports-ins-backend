@@ -1,6 +1,9 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -8,11 +11,11 @@ import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import software.amazon.awssdk.core.exception.SdkException;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 @Slf4j
 class AddressLookupClient {
-
-    private static final int MAX_LOGGED_BODY_LENGTH = 500;
 
     private final RestClient restClient;
     private final AddressLookupProperties properties;
@@ -56,23 +59,45 @@ class AddressLookupClient {
             if (response.failureReason() == AddressLookupResponse.FailureReason.HTTP_401) {
                 response = retryWithAFreshToken(query);
             }
-            log.info("Address lookup for {}={} was {} with {} results in {}ms",
-                mode.parameterName(), term, response.outcome(), response.returnedResults(),
-                System.currentTimeMillis() - start);
+            LogFields.withTenantMessage(
+                    log.atInfo()
+                        .addKeyValue(
+                            LogFields.EVENT_DURATION,
+                            Duration.ofMillis(System.currentTimeMillis() - start).toNanos()),
+                    searchedByMessage(
+                        mode,
+                        "outcome", response.outcome(),
+                        "results", response.returnedResults()))
+                .log("Address lookup completed");
             return response.withTimings(LookupTimingsRecorder.finish());
         } catch (ResourceAccessException ex) {
-            log.warn("Address lookup timed out or was unreachable for {}={}", mode.parameterName(), term, ex);
+            LogFields.withTenantMessage(log.atWarn(), searchedByMessage(mode))
+                .setCause(ex)
+                .log("Address lookup timed out or was unreachable");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.TIMEOUT)
                 .withTimings(LookupTimingsRecorder.finish());
         } catch (OAuth2AuthorizationException ex) {
-            log.warn("Address lookup token exchange failed for {}={}", mode.parameterName(), term, ex);
+            LogFields.withTenantMessage(log.atWarn(), searchedByMessage(mode))
+                .setCause(ex)
+                .log("Address lookup token exchange failed");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.TOKEN_FAILED)
                 .withTimings(LookupTimingsRecorder.finish());
         } catch (SdkException ex) {
-            log.warn("Address lookup could not mint an STS assertion for {}={}", mode.parameterName(), term, ex);
+            LogFields.withTenantMessage(log.atWarn(), searchedByMessage(mode))
+                .setCause(ex)
+                .log("Address lookup could not mint an STS assertion");
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.STS_FAILED)
                 .withTimings(LookupTimingsRecorder.finish());
         }
+    }
+
+    static String searchedByMessage(
+        AddressLookupResponse.Mode mode, Object... furtherNamesAndValues) {
+        return NamedValuesText.of(
+            Stream.concat(
+                    Stream.of("searchedBy", mode.parameterName()),
+                    Arrays.stream(furtherNamesAndValues))
+                .toArray());
     }
 
     private AddressLookupResponse get(AddressLookupResponse.Query query) {
@@ -90,7 +115,7 @@ class AddressLookupClient {
     }
 
     private AddressLookupResponse retryWithAFreshToken(AddressLookupResponse.Query query) {
-        log.warn("Address lookup was refused with 401; evicting the cached token and retrying once");
+        log.warn("Retrying address lookup with a fresh token");
         authorizedClientService.removeAuthorizedClient(
             FederatedTokenConfig.CLIENT_REGISTRATION_ID, FederatedTokenConfig.CLIENT_REGISTRATION_ID);
         return get(query);
@@ -102,15 +127,15 @@ class AddressLookupClient {
         String body = response.bodyTo(String.class);
         String responseBody = body != null ? body : "";
         if (!response.getStatusCode().is2xxSuccessful()) {
-            logRefusal(response.getStatusCode().value(), response.getHeaders(), responseBody);
+            logRefusal(response.getStatusCode().value(), response.getHeaders());
         }
         return mapper.map(query, response.getStatusCode(), response.getHeaders().getContentType(), responseBody);
     }
 
-    private void logRefusal(int status, HttpHeaders headers, String body) {
-        log.warn("Address lookup refused the call: status={} wwwAuthenticate={} body={}",
-            status,
-            headers.getFirst(HttpHeaders.WWW_AUTHENTICATE),
-            body.length() > MAX_LOGGED_BODY_LENGTH ? body.substring(0, MAX_LOGGED_BODY_LENGTH) : body);
+    private void logRefusal(int status, HttpHeaders headers) {
+        LogFields.withTenantMessage(
+                log.atWarn().addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, status),
+                NamedValuesText.of("wwwAuthenticate", headers.getFirst(HttpHeaders.WWW_AUTHENTICATE)))
+            .log("Address lookup refused the call");
     }
 }

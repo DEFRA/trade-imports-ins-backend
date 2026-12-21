@@ -15,6 +15,8 @@ import software.amazon.awssdk.core.retry.RetryMode;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 import software.amazon.awssdk.services.sqs.SqsAsyncClientBuilder;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.ins.backend.metrics.AwsCallRecorder;
 import uk.gov.defra.trade.imports.ins.backend.metrics.ExternalCallRecorder;
 import uk.gov.defra.trade.imports.ins.backend.notification.NotificationErrorHandler;
@@ -43,7 +45,9 @@ public class AwsConfig {
                 .apiCallTimeout(Duration.ofSeconds(30))
                 .addExecutionInterceptor(AwsCallRecorder.forSqs(externalCallRecorder)));
         if (hasEndpointOverride()) {
-            log.info("Using SQS endpoint override: {}", appAwsConfig.endpointOverride());
+            LogFields.withTenantMessage(
+                    log.atInfo(), NamedValuesText.of("endpoint", appAwsConfig.endpointOverride()))
+                .log("Using SQS endpoint override");
             builder.endpointOverride(URI.create(appAwsConfig.endpointOverride()));
         }
         return builder.build();
@@ -82,7 +86,9 @@ public class AwsConfig {
                 AwsBasicCredentials.create(appAwsConfig.accessKeyId(), appAwsConfig.secretAccessKey()));
         }
         if (hasEndpointOverride()) {
-            log.warn("APP_AWS_ENDPOINT_OVERRIDE is set but static credentials are absent — falling back to DefaultCredentialsProvider");
+            log.atWarn()
+                .addKeyValue(LogFields.EVENT_REASON, "Endpoint override set without static credentials")
+                .log("Using the default AWS credentials provider");
         }
         return DefaultCredentialsProvider.builder().build();
     }

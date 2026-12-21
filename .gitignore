@@ -173,3 +173,5 @@ coverage.xml
 
 # AI reference files
 Claude.md
+
+.github/scripts/node_modules/

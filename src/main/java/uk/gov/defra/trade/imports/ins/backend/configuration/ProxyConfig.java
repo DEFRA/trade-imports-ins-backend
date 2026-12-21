@@ -8,11 +8,15 @@ import org.springframework.context.annotation.Configuration;
 import java.net.InetSocketAddress;
 import java.net.ProxySelector;
 import java.net.URI;
+import java.net.URISyntaxException;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * Routes every outbound HTTP and HTTPS call through the proxy named by {@code cdp.proxyUrl}
  * ({@code HTTP_PROXY}, format {@code http://host:port}). With no proxy URL, calls connect
- * directly. A malformed proxy URL leaves calls direct and is logged with its credentials redacted.
+ * directly. A malformed proxy URL is logged with its credentials redacted.
  */
 @Configuration
 @Slf4j
@@ -35,7 +39,9 @@ public class ProxyConfig {
             int proxyPort = proxyUri.getPort();
 
             if (proxyHost == null || proxyPort == -1) {
-                log.warn("Invalid HTTP_PROXY format: {}. Expected http://host:port", redactCredentials(httpProxy));
+                LogFields.withTenantMessage(
+                        log.atWarn(), NamedValuesText.of("proxy", redactCredentials(httpProxy)))
+                    .log("Invalid HTTP_PROXY format, expected http://host:port");
                 return;
             }
 
@@ -48,11 +54,21 @@ public class ProxyConfig {
                 new InetSocketAddress(proxyHost, proxyPort)
             ));
 
-            log.info("HTTP proxy configured: {}:{}", proxyHost, proxyPort);
+            LogFields.withTenantMessage(
+                    log.atInfo(), NamedValuesText.of("host", proxyHost, "port", proxyPort))
+                .log("HTTP proxy configured");
 
         } catch (IllegalArgumentException e) {
-            log.error("Failed to parse HTTP_PROXY {}: {}", redactCredentials(httpProxy), e.getClass().getSimpleName());
+            LogFields.withTenantMessage(
+                    LogFields.withReason(log.atError(), parseReasonOf(e)),
+                    NamedValuesText.of("proxy", redactCredentials(httpProxy)))
+                .setCause(ExceptionWithoutInput.standingInFor(e))
+                .log("Failed to parse HTTP_PROXY");
         }
+    }
+
+    private static String parseReasonOf(IllegalArgumentException e) {
+        return e.getCause() instanceof URISyntaxException syntax ? syntax.getReason() : null;
     }
 
     static String redactCredentials(String proxyUrl) {

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.support.ProblemDetailsFactory;
 
 /**
@@ -49,16 +51,19 @@ public class TraderOrganisationHeaderFilter extends OncePerRequestFilter {
 
         String organisationId = request.getHeader(ORGANISATION_ID_HEADER);
         if (organisationId == null || organisationId.isBlank()) {
-            log.warn(
-                "Refused {} {}: header {} missing or blank",
-                request.getMethod(),
-                request.getRequestURI(),
-                ORGANISATION_ID_HEADER);
+            log.atWarn()
+                .addKeyValue(LogFields.EVENT_REASON, "organisation-header-missing")
+                .log("Refused request");
             rejectMissingHeader(response);
             return;
         }
 
-        chain.doFilter(request, response);
+        try {
+            MDC.put(LogFields.TENANT_ID, organisationId);
+            chain.doFilter(request, response);
+        } finally {
+            MDC.remove(LogFields.TENANT_ID);
+        }
     }
 
     static String servletPath(HttpServletRequest request) {
