@@ -10,11 +10,14 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import uk.gov.defra.trade.imports.ins.backend.support.ProblemDetailsFactory;
 
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeSet;
 
 /**
  * Turns application exceptions into RFC 7807 {@link ProblemDetail} responses that carry the
@@ -44,12 +47,15 @@ public class GlobalExceptionHandler {
    */
   @ExceptionHandler(ConstraintViolationException.class)
   public ProblemDetail handleConstraintViolationException(ConstraintViolationException ex) {
-    log.atWarn().setCause(ex).log("Constraint violation");
-
     Map<String, String> errors = new HashMap<>();
     for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
       errors.put(lastPathSegment(violation), violation.getMessage());
     }
+    LogFields.withTenantMessage(
+            LogFields.withReason(log.atWarn(), "constraint-violation"),
+            NamedValuesText.of("invalidParameters", String.join(" ", new TreeSet<>(errors.keySet()))))
+        .setCause(ex)
+        .log("Constraint violation");
 
     return validationProblem(errors);
   }
