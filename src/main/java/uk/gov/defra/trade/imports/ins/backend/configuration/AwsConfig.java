@@ -28,18 +28,22 @@ public class AwsConfig {
 
     private final String region;
     private final AppAwsConfig appAwsConfig;
+    private final ProxyConfig proxyConfig;
 
     public AwsConfig(
             @Value("${aws.region}") String region,
-            AppAwsConfig appAwsConfig) {
+            AppAwsConfig appAwsConfig,
+            ProxyConfig proxyConfig) {
         this.region = region;
         this.appAwsConfig = appAwsConfig;
+        this.proxyConfig = proxyConfig;
     }
 
     @Bean
     public SqsAsyncClient sqsAsyncClient(ExternalCallRecorder externalCallRecorder) {
         SqsAsyncClientBuilder builder = SqsAsyncClient.builder()
-            .httpClientBuilder(NettyNioAsyncHttpClient.builder())
+            .httpClientBuilder(NettyNioAsyncHttpClient.builder()
+                .proxyConfiguration(proxyConfig.awsNettyProxyConfiguration()))
             .region(Region.of(region))
             .credentialsProvider(resolveCredentialsProvider())
             .overrideConfiguration(c -> c

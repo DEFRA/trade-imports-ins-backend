@@ -8,6 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -35,19 +36,18 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.iam.IamClient;
+import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 import software.amazon.awssdk.services.sts.StsClient;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
 
 @ActiveProfiles("dev")
 @DirtiesContext
-class StsThroughCdpProxyIT extends IntegrationBase {
+class AwsThroughCdpProxyIT extends IntegrationBase {
 
     private static final String FLOCI_TLS_HOST = "localhost.floci.io";
     private static final int HTTPS_PORT = 443;
     private static final int SQUID_PORT = 3128;
     private static final char[] TRUST_STORE_PASSWORD = "changeit".toCharArray();
-    private static final List<String> JVM_PROXY_PROPERTIES =
-        List.of("http.proxyHost", "http.proxyPort", "https.proxyHost", "https.proxyPort");
     private static final List<String> JVM_TRUST_STORE_PROPERTIES = List.of(
         "javax.net.ssl.trustStore", "javax.net.ssl.trustStorePassword", "javax.net.ssl.trustStoreType");
 
@@ -75,8 +75,6 @@ class StsThroughCdpProxyIT extends IntegrationBase {
             """), "/etc/squid/squid.conf")
         .waitingFor(Wait.forLogMessage(".*Accepting HTTP Socket connections.*", 1));
 
-    private static final ProxySelector JVM_DEFAULT_PROXY_SELECTOR = ProxySelector.getDefault();
-
     static {
         Startables.deepStart(FLOCI_OVER_TLS, SQUID).join();
         trustOnlyCertificatesIssuedBy(FLOCI_OVER_TLS.getTlsCertificate());
@@ -86,19 +84,37 @@ class StsThroughCdpProxyIT extends IntegrationBase {
     @DynamicPropertySource
     static void registerCdpStsPath(DynamicPropertyRegistry registry) {
         registry.add("address-lookup.sts-endpoint-override", () -> "https://" + FLOCI_TLS_HOST);
-        registry.add("cdp.proxyUrl",
+        registry.add("HTTP_PROXY",
             () -> "http://%s:%d".formatted(SQUID.getHost(), SQUID.getMappedPort(SQUID_PORT)));
     }
 
     @AfterAll
-    static void restoreJvmNetworking() {
-        JVM_PROXY_PROPERTIES.forEach(System::clearProperty);
+    static void restoreJvmTrustStore() {
         JVM_TRUST_STORE_PROPERTIES.forEach(System::clearProperty);
-        ProxySelector.setDefault(JVM_DEFAULT_PROXY_SELECTOR);
     }
 
     @Autowired
     private StsClient addressLookupStsClient;
+
+    @Autowired
+    private SqsAsyncClient sqsAsyncClient;
+
+    @Test
+    void startup_withHttpProxySet_leavesTheJvmWideProxySettingsUnset() {
+        assertThat(List.of("http.proxyHost", "http.proxyPort", "https.proxyHost", "https.proxyPort"))
+            .allSatisfy(property -> assertThat(System.getProperty(property)).as(property).isNull());
+        assertThat(ProxySelector.getDefault().select(URI.create("https://" + FLOCI_TLS_HOST)))
+            .containsExactly(Proxy.NO_PROXY);
+    }
+
+    @Test
+    void listQueues_withHttpProxySet_asksTheProxyForATunnelToSqs() {
+        String tunnelToSqs = "CONNECT " + URI.create(FLOCI.getEndpoint()).getAuthority();
+
+        assertThat(sqsAsyncClient.listQueues()).failsWithin(Duration.ofSeconds(60));
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+            assertThat(squidAccessLog()).anyMatch(line -> line.contains(tunnelToSqs)));
+    }
 
     @Test
     void getWebIdentityToken_shouldMintAToken_whenStsIsReachedOverHttpsThroughTheProxy() throws Exception {
@@ -114,8 +130,12 @@ class StsThroughCdpProxyIT extends IntegrationBase {
             assertThat(tunnelsToFloci()).isGreaterThan(tunnelsBefore));
     }
 
+    private static List<String> squidAccessLog() throws IOException, InterruptedException {
+        return SQUID.execInContainer("cat", "/var/log/squid/access.log").getStdout().lines().toList();
+    }
+
     private static long tunnelsToFloci() throws IOException, InterruptedException {
-        return SQUID.execInContainer("cat", "/var/log/squid/access.log").getStdout().lines()
+        return squidAccessLog().stream()
             .filter(line -> line.contains("TCP_TUNNEL/200")
                 && line.contains("CONNECT " + FLOCI_TLS_HOST + ":" + HTTPS_PORT))
             .count();

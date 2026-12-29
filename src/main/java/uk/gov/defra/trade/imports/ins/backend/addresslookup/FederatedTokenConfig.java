@@ -14,7 +14,7 @@ import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
+import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
@@ -50,16 +50,16 @@ import software.amazon.awssdk.services.sts.StsClient;
  */
 @Configuration
 @Profile({"dev", "local"})
-@DependsOn("proxyConfig")
 @Slf4j
 class FederatedTokenConfig {
 
     static final String CLIENT_REGISTRATION_ID = "address-lookup";
 
     @Bean
-    StsClient addressLookupStsClient(@Value("${aws.region}") String region, AddressLookupProperties properties) {
+    StsClient addressLookupStsClient(
+        @Value("${aws.region}") String region, AddressLookupProperties properties, ProxyConfig proxyConfig) {
         var builder = StsClient.builder()
-            .httpClientBuilder(Apache5HttpClient.builder())
+            .httpClientBuilder(Apache5HttpClient.builder().proxyConfiguration(proxyConfig.awsProxyConfiguration()))
             .region(Region.of(region));
         if (StringUtils.hasText(properties.stsEndpointOverride())) {
             LogFields.withTenantMessage(
