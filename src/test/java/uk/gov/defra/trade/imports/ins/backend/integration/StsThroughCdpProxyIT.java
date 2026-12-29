@@ -30,7 +30,7 @@ import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.lifecycle.Startables;
-import org.testcontainers.utility.DockerImageName;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.ContainerImages;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
@@ -55,7 +55,7 @@ class StsThroughCdpProxyIT extends IntegrationBase {
 
     @SuppressWarnings("resource")
     private static final FlociContainer FLOCI_OVER_TLS = new FlociContainer(
-        DockerImageName.parse("floci/floci:latest"))
+        ContainerImages.named("floci"))
         .withRegion(AWS_REGION)
         .withTlsConfig(tls -> tls.enabled(true).selfSigned(true).awsHttpsPort(HTTPS_PORT))
         .withNetwork(NETWORK)
@@ -63,7 +63,7 @@ class StsThroughCdpProxyIT extends IntegrationBase {
 
     @SuppressWarnings("resource")
     private static final GenericContainer<?> SQUID = new GenericContainer<>(
-        DockerImageName.parse("ubuntu/squid:latest"))
+        ContainerImages.named("squid"))
         .withNetwork(NETWORK)
         .withExposedPorts(SQUID_PORT)
         .withCopyToContainer(Transferable.of("""
