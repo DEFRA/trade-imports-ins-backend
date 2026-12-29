@@ -20,14 +20,14 @@ serves them through a read-only REST API.
 | Method & path | Purpose |
 |---|---|
 | `GET /notifications` | A page of the notifications owned by the organisation in the `Trade-Imports-Organisation-Id` header. Takes `page` (from 1), `sort` (`arrivalDate,desc` by default, or `arrivalDate,asc`, `lastUpdated,desc`, `lastUpdated,asc`) and `referenceNumber` (exact match). A missing or blank header is a `400` |
-| `GET /address-lookup` | Searches the DEFRA address lookup by `postcode` or by free text (`find`). Only in the `dev` and `local` profiles |
+| `GET /address-lookup` | Searches the DEFRA address lookup by `postcode` or by free text (`find`). Only where `ADDRESS_LOOKUP_ENABLED` is `true` |
 
 The OpenAPI spec (`/v3/api-docs`) and the Swagger UI (`/swagger-ui.html`) are served in the
 `local` profile only. Health check: `GET /health`.
 
 ### Configuration
 
-The Spring profile comes from `ENVIRONMENT`, which defaults to `local`.
+No Spring profile is active unless `SPRING_PROFILES_ACTIVE` names one. The workspace stack, `compose.yml` and `docker/dev-run.sh` run the `local` profile.
 
 | Variable | Description |
 |---|---|
@@ -39,7 +39,8 @@ The Spring profile comes from `ENVIRONMENT`, which defaults to `local`.
 | `SQS_MAX_MESSAGES` | Maximum concurrent SQS messages (default: `10`) |
 | `NOTIFICATION_LIST_PAGE_SIZE` | Notifications in a page of `GET /notifications` (default: `25`) |
 | `APP_AWS_ENDPOINT_OVERRIDE` | Floci endpoint for local development (leave unset in deployed environments) |
-| `ADDRESS_LOOKUP_*` | Address lookup settings, read in the `dev` and `local` profiles only. See `application-local.yml` |
+| `ADDRESS_LOOKUP_ENABLED` | Turns on `GET /address-lookup` (default: `false`, and `true` in the `local` profile) |
+| `ADDRESS_LOOKUP_*` | Address lookup settings, read only when it is on. See `application.yml` and `application-local.yml` |
 
 ### Running
 
@@ -60,7 +61,7 @@ To run the service natively, start MongoDB and Floci (or the workspace stack wit
 `-e ins-backend`), then:
 
 ```bash
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
 The `local` profile points at Floci on `localhost:4566` and the

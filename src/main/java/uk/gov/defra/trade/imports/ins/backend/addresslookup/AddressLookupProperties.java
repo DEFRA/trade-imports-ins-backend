@@ -6,15 +6,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * Address lookup settings, bound in the {@code dev} and {@code local} profiles only.
+ * Address lookup settings, bound only when {@code address-lookup.enabled} is {@code true}.
  * {@code oauthTokenUrl} is the full token URL, tenant included.
  */
 @Validated
-@Profile({"dev", "local"})
+@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
 @ConfigurationProperties(prefix = "address-lookup")
 public record AddressLookupProperties(
     @NotBlank String apiUrl,

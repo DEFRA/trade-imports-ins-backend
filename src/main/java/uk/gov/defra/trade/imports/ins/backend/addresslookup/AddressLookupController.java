@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Size;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.util.StringUtils;
@@ -19,14 +19,14 @@ import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 
 /**
  * {@code GET /address-lookup}. Takes either {@code postcode} or {@code find}, and with neither
- * searches the configured default postcode. Exists in the {@code dev} and {@code local}
- * profiles only.
+ * searches the configured default postcode. Exists only when {@code address-lookup.enabled} is
+ * {@code true}.
  */
 @RestController
 @RequestMapping("/address-lookup")
-@Profile({"dev", "local"})
+@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
 @Validated
-@Tag(name = "Address lookup (dev and local only)")
+@Tag(name = "Address lookup (where enabled)")
 @Slf4j
 class AddressLookupController {
 

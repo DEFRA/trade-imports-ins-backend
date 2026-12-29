@@ -5,11 +5,6 @@ server:
 spring:
   application:
     name: trade-imports-ins-backend
-  # Profiles are named after CDP environments, so an application-<profile>.yml is also live in the
-  # CDP environment of that name — an application-test.yml added to mean "for unit tests" would
-  # take effect in the CDP test environment.
-  profiles:
-    active: ${ENVIRONMENT:local}
   # spring-security-config is on the classpath for the OAuth2 client we call *out* with, and Boot
   # would otherwise secure every endpoint behind a generated password. With these excluded no
   # SecurityFilterChain bean is created at all, so the servlet stack stays exactly as it was.
@@ -156,6 +151,24 @@ info:
     name: ${spring.application.name}
     version: ${cdp.service-version}
     environment: ${ENVIRONMENT:local}
+
+# Address lookup. Off unless cdp-app-config sets ADDRESS_LOOKUP_ENABLED=true for the environment,
+# which must then also supply the URLs and identifiers left blank here. They are identifiers, not
+# secrets: the token chain uses an STS assertion instead of a client secret.
+address-lookup:
+  enabled: ${ADDRESS_LOOKUP_ENABLED:false}
+  api-url: ${ADDRESS_LOOKUP_API_URL:}
+  tenant-id: ${ADDRESS_LOOKUP_TENANT_ID:}
+  oauth-token-url: ${ADDRESS_LOOKUP_OAUTH_TOKEN_URL:}
+  client-id: ${ADDRESS_LOOKUP_CLIENT_ID:}
+  client-scope: ${ADDRESS_LOOKUP_CLIENT_SCOPE:}
+  audience: ${ADDRESS_LOOKUP_AUDIENCE:api://AzureADTokenExchange}
+  signing-algorithm: ${ADDRESS_LOOKUP_SIGNING_ALGORITHM:RS256}
+  assertion-duration-seconds: ${ADDRESS_LOOKUP_ASSERTION_DURATION_SECONDS:900}
+  max-results: ${ADDRESS_LOOKUP_MAX_RESULTS:100}
+  default-postcode: ${ADDRESS_LOOKUP_DEFAULT_POSTCODE:SW1A 1AA}
+  # Blank outside the stack, so a deployed service reaches real AWS STS.
+  sts-endpoint-override: ${APP_AWS_STS_ENDPOINT_OVERRIDE:}
 
 # Dashboard list query configuration
 notification:

@@ -24,7 +24,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -41,7 +40,6 @@ import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 import software.amazon.awssdk.services.sts.StsClient;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
 
-@ActiveProfiles("dev")
 @DirtiesContext
 class AwsThroughCdpProxyIT extends IntegrationBase {
 
@@ -84,6 +82,12 @@ class AwsThroughCdpProxyIT extends IntegrationBase {
 
     @DynamicPropertySource
     static void registerCdpStsPath(DynamicPropertyRegistry registry) {
+        registry.add("address-lookup.enabled", () -> "true");
+        registry.add("address-lookup.api-url", () -> "http://localhost:8087/addresses");
+        registry.add("address-lookup.tenant-id", () -> "11111111-1111-1111-1111-111111111111");
+        registry.add("address-lookup.oauth-token-url", () -> "http://localhost:8087/token");
+        registry.add("address-lookup.client-id", () -> "22222222-2222-2222-2222-222222222222");
+        registry.add("address-lookup.client-scope", () -> "33333333-3333-3333-3333-333333333333/.default");
         registry.add("address-lookup.sts-endpoint-override", () -> "https://" + FLOCI_TLS_HOST);
         registry.add("HTTP_PROXY",
             () -> "http://%s:%d".formatted(SQUID.getHost(), SQUID.getMappedPort(SQUID_PORT)));

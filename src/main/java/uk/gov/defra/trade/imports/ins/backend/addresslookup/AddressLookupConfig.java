@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
@@ -26,11 +26,11 @@ import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpReq
 import org.springframework.web.client.RestClient;
 
 /**
- * Builds the address lookup client, with its token chain from {@link FederatedTokenConfig}, in
- * the {@code dev} and {@code local} profiles only.
+ * Builds the address lookup client, with its token chain from {@link FederatedTokenConfig}, only
+ * when {@code address-lookup.enabled} is {@code true}.
  */
 @Configuration
-@Profile({"dev", "local"})
+@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(AddressLookupProperties.class)
 @Import(FederatedTokenConfig.class)
 @Slf4j

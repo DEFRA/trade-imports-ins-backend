@@ -15,7 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpResponse;
@@ -29,7 +29,11 @@ import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResp
 import org.springframework.security.oauth2.client.endpoint.OAuth2ClientCredentialsGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient;
 import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.util.LinkedMultiValueMap;
@@ -49,11 +53,23 @@ import software.amazon.awssdk.services.sts.StsClient;
  * {@code client_assertion}, then a cached Entra access token. No client secret is stored.
  */
 @Configuration
-@Profile({"dev", "local"})
+@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
 @Slf4j
 class FederatedTokenConfig {
 
     static final String CLIENT_REGISTRATION_ID = "address-lookup";
+
+    @Bean
+    ClientRegistrationRepository addressLookupClientRegistrationRepository(AddressLookupProperties properties) {
+        return new InMemoryClientRegistrationRepository(ClientRegistration
+            .withRegistrationId(CLIENT_REGISTRATION_ID)
+            .clientId(properties.clientId())
+            .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+            .scope(properties.clientScope())
+            .tokenUri(properties.oauthTokenUrl())
+            .build());
+    }
 
     @Bean
     StsClient addressLookupStsClient(
