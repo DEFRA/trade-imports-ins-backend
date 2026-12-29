@@ -31,6 +31,7 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import software.amazon.awssdk.services.sts.StsClient;
+import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 
 /**
@@ -47,9 +48,10 @@ class AddressLookupConfigTest {
         .withBean(ObjectMapper.class, ObjectMapper::new)
         .withBean(RestClient.Builder.class, RestClient::builder)
         .withConfiguration(AutoConfigurations.of(OAuth2ClientAutoConfiguration.class))
-        .withUserConfiguration(AddressLookupConfig.class, FederatedTokenConfig.class)
+        .withUserConfiguration(ProxyConfig.class, AddressLookupConfig.class, FederatedTokenConfig.class)
         .withPropertyValues(
             "aws.region=eu-west-2",
+            "cdp.proxyUrl=",
             // The registration keys the dev and local YAML carry — the token chain has no
             // ClientRegistrationRepository without them.
             "spring.security.oauth2.client.registration.address-lookup.client-id="
