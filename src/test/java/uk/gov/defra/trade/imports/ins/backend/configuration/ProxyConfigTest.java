@@ -62,18 +62,13 @@ class ProxyConfigTest {
     }
 
     @Test
-    void proxyConfig_validUrl_routesAwsSyncAndAsyncAndJdkClientsThroughTheProxyAndLogsHostAndPort() {
+    void proxyConfig_validUrl_routesAwsAndJdkClientsThroughTheProxyAndLogsHostAndPort() {
         List<ILoggingEvent> events = loggedBy(ProxyConfig.class, () -> {
             ProxyConfig proxyConfig = new ProxyConfig("http://proxy.example:3128");
 
             ProxyConfiguration aws = proxyConfig.awsProxyConfiguration();
             assertThat(aws.host()).isEqualTo("proxy.example");
             assertThat(aws.port()).isEqualTo(3128);
-            software.amazon.awssdk.http.nio.netty.ProxyConfiguration awsAsync =
-                proxyConfig.awsNettyProxyConfiguration();
-            assertThat(awsAsync.scheme()).isEqualTo("http");
-            assertThat(awsAsync.host()).isEqualTo("proxy.example");
-            assertThat(awsAsync.port()).isEqualTo(3128);
             assertThat(proxyConfig.proxySelector().select(AWS_ENDPOINT))
                 .containsExactly(new Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("proxy.example", 3128)));
         });
@@ -92,7 +87,6 @@ class ProxyConfigTest {
             ProxyConfig proxyConfig = new ProxyConfig(proxyUrl);
 
             assertThat(proxyConfig.awsProxyConfiguration().host()).isNull();
-            assertThat(proxyConfig.awsNettyProxyConfiguration().host()).isNull();
             assertThat(proxyConfig.proxySelector().select(AWS_ENDPOINT)).containsExactly(Proxy.NO_PROXY);
         });
 

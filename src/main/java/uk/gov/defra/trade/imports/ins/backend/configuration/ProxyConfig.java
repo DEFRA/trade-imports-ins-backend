@@ -48,18 +48,6 @@ public class ProxyConfig {
         return builder.build();
     }
 
-    /** The proxy for an AWS SDK {@code NettyNioAsyncHttpClient}, ignoring JVM properties and environment. */
-    public software.amazon.awssdk.http.nio.netty.ProxyConfiguration awsNettyProxyConfiguration() {
-        software.amazon.awssdk.http.nio.netty.ProxyConfiguration.Builder builder =
-            software.amazon.awssdk.http.nio.netty.ProxyConfiguration.builder()
-                .useSystemPropertyValues(false)
-                .useEnvironmentVariableValues(false);
-        if (proxyAddress != null) {
-            builder.scheme("http").host(proxyAddress.getHostString()).port(proxyAddress.getPort());
-        }
-        return builder.build();
-    }
-
     /** The proxy for a JDK {@link HttpClient}. */
     public ProxySelector proxySelector() {
         return proxyAddress == null ? HttpClient.Builder.NO_PROXY : ProxySelector.of(proxyAddress);

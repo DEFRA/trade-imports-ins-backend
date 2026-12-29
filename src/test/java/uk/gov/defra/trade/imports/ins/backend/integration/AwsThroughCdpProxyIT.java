@@ -19,6 +19,7 @@ import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -108,12 +109,11 @@ class AwsThroughCdpProxyIT extends IntegrationBase {
     }
 
     @Test
-    void listQueues_withHttpProxySet_asksTheProxyForATunnelToSqs() {
-        String tunnelToSqs = "CONNECT " + URI.create(FLOCI.getEndpoint()).getAuthority();
+    void listQueues_withHttpProxySet_reachesSqsDirectlyWithoutAskingTheProxy() throws Exception {
+        String sqsAuthority = URI.create(FLOCI.getEndpoint()).getAuthority();
 
-        assertThat(sqsAsyncClient.listQueues()).failsWithin(Duration.ofSeconds(60));
-        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
-            assertThat(squidAccessLog()).anyMatch(line -> line.contains(tunnelToSqs)));
+        assertThat(sqsAsyncClient.listQueues().get(30, TimeUnit.SECONDS).queueUrls()).contains(queueUrl);
+        assertThat(squidAccessLog()).noneMatch(line -> line.contains(sqsAuthority));
     }
 
     @Test

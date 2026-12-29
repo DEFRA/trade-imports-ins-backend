@@ -31,7 +31,7 @@ class AwsConfigTest {
     @Test
     void sqsAsyncClient_shouldBuild_whenNoEndpointOrStaticCredentials() {
         // Given
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(null, null, null), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(null, null, null));
 
         // When
         SqsAsyncClient client = awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER);
@@ -44,7 +44,7 @@ class AwsConfigTest {
     @Test
     void sqsAsyncClient_shouldBuildWithStaticCredentials_whenEndpointAndBothCredsAreSet() {
         // Given
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, SECRET_KEY), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, SECRET_KEY));
 
         // When
         SqsAsyncClient client = awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER);
@@ -62,7 +62,7 @@ class AwsConfigTest {
 
     @Test
     void sqsAsyncClient_withEndpointOverride_logsTheEndpointOnce() {
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, SECRET_KEY), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, SECRET_KEY));
 
         List<ILoggingEvent> lines = loggedBy(AwsConfig.class, Level.INFO,
             () -> awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER).close());
@@ -76,7 +76,7 @@ class AwsConfigTest {
 
     @Test
     void sqsAsyncClient_withoutEndpointOverride_logsNothing() {
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(null, null, null), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(null, null, null));
 
         List<ILoggingEvent> lines = loggedBy(AwsConfig.class, Level.INFO,
             () -> awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER).close());
@@ -87,7 +87,7 @@ class AwsConfigTest {
     @Test
     void sqsAsyncClient_shouldFallBackToDefaultCredentials_whenEndpointSetButAccessKeyIsNull() {
         // Given
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, null, SECRET_KEY), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, null, SECRET_KEY));
 
         // When
         SqsAsyncClient client = awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER);
@@ -101,7 +101,7 @@ class AwsConfigTest {
 
     @Test
     void sqsAsyncClient_withEndpointOverrideButNoStaticCredentials_warnsOnceWithTheReason() {
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, null, SECRET_KEY), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, null, SECRET_KEY));
 
         List<ILoggingEvent> lines = loggedBy(AwsConfig.class, Level.WARN,
             () -> awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER).close());
@@ -116,7 +116,7 @@ class AwsConfigTest {
     @Test
     void sqsAsyncClient_shouldFallBackToDefaultCredentials_whenEndpointSetButSecretKeyIsNull() {
         // Given
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, null), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, null));
 
         // When
         SqsAsyncClient client = awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER);
@@ -131,7 +131,7 @@ class AwsConfigTest {
     @Test
     void sqsAsyncClient_shouldFallBackToDefaultCredentials_whenEndpointSetButAccessKeyIsBlank() {
         // Given
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, "", SECRET_KEY), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, "", SECRET_KEY));
 
         // When
         SqsAsyncClient client = awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER);
@@ -146,7 +146,7 @@ class AwsConfigTest {
     @Test
     void sqsAsyncClient_shouldFallBackToDefaultCredentials_whenEndpointSetButSecretKeyIsBlank() {
         // Given
-        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, ""), new ProxyConfig(""));
+        AwsConfig awsConfig = new AwsConfig(REGION, new AppAwsConfig(ENDPOINT, ACCESS_KEY, ""));
 
         // When
         SqsAsyncClient client = awsConfig.sqsAsyncClient(EXTERNAL_CALL_RECORDER);
