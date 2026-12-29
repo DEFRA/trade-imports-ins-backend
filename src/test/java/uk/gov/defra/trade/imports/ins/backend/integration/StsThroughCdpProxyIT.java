@@ -1,6 +1,7 @@
 package uk.gov.defra.trade.imports.ins.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import io.floci.testcontainers.FlociContainer;
 import java.io.ByteArrayInputStream;
@@ -15,10 +16,12 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -36,6 +39,7 @@ import software.amazon.awssdk.services.sts.StsClient;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
 
 @ActiveProfiles("dev")
+@DirtiesContext
 class StsThroughCdpProxyIT extends IntegrationBase {
 
     private static final String FLOCI_TLS_HOST = "localhost.floci.io";
@@ -66,6 +70,8 @@ class StsThroughCdpProxyIT extends IntegrationBase {
             http_port 3128
             http_access allow all
             cache deny all
+            access_log stdio:/var/log/squid/access.log
+            read_timeout 2 seconds
             """), "/etc/squid/squid.conf")
         .waitingFor(Wait.forLogMessage(".*Accepting HTTP Socket connections.*", 1));
 
@@ -95,13 +101,24 @@ class StsThroughCdpProxyIT extends IntegrationBase {
     private StsClient addressLookupStsClient;
 
     @Test
-    void getWebIdentityToken_shouldMintAToken_whenStsIsReachedOverHttpsThroughTheProxy() {
+    void getWebIdentityToken_shouldMintAToken_whenStsIsReachedOverHttpsThroughTheProxy() throws Exception {
+        long tunnelsBefore = tunnelsToFloci();
+
         GetWebIdentityTokenResponse token = addressLookupStsClient.getWebIdentityToken(request -> request
             .audience("api://AzureADTokenExchange")
             .signingAlgorithm("RS256")
             .durationSeconds(900));
 
         assertThat(token.webIdentityToken()).isNotBlank();
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+            assertThat(tunnelsToFloci()).isGreaterThan(tunnelsBefore));
+    }
+
+    private static long tunnelsToFloci() throws IOException, InterruptedException {
+        return SQUID.execInContainer("cat", "/var/log/squid/access.log").getStdout().lines()
+            .filter(line -> line.contains("TCP_TUNNEL/200")
+                && line.contains("CONNECT " + FLOCI_TLS_HOST + ":" + HTTPS_PORT))
+            .count();
     }
 
     private static void enableOutboundWebIdentityFederation() {

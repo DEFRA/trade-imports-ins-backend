@@ -112,10 +112,6 @@
     <!-- AWS — versions come from the software.amazon.awssdk:bom import above -->
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
-      <artifactId>cognitoidentity</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>software.amazon.awssdk</groupId>
       <artifactId>sts</artifactId>
     </dependency>
     <dependency>
@@ -192,6 +188,11 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.awaitility</groupId>
+      <artifactId>awaitility</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
