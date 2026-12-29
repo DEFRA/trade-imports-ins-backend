@@ -1,5 +1,7 @@
 package uk.gov.defra.trade.imports.ins.backend.configuration;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
@@ -9,9 +11,6 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 import uk.gov.defra.trade.imports.ins.backend.interceptor.TraceIdPropagationInterceptor;
-
-import java.net.http.HttpClient;
-import java.time.Duration;
 
 /**
  * Builds the RestClient and RestTemplate beans on one JDK {@link HttpClient}, which sends every

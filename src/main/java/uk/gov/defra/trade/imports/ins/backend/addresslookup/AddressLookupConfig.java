@@ -2,17 +2,15 @@ package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
-import java.io.IOException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.IOException;
 import lombok.extern.slf4j.Slf4j;
-import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
-import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
@@ -24,6 +22,8 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.web.client.RestClient;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * Builds the address lookup client, with its token chain from {@link FederatedTokenConfig}, only

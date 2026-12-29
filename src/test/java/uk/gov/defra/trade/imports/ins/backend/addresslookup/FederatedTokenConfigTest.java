@@ -21,7 +21,6 @@ import java.util.Base64;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
-import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpMethod;
@@ -42,6 +41,7 @@ import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.services.sts.StsClient;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenRequest;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
+import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
 
 @ExtendWith(MockitoExtension.class)
 class FederatedTokenConfigTest {

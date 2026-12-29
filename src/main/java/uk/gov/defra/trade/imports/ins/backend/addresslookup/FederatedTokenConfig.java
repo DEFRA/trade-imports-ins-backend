@@ -8,14 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
-import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
-import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
-import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpResponse;
@@ -46,6 +42,10 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sts.StsClient;
+import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * The federated-credential token chain for the address lookup: AWS STS
