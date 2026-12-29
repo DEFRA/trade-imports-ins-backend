@@ -82,6 +82,13 @@ A call can be one search or the other. A request with both answers 400 rather th
 
 - CDP sends all egress except database traffic through its proxy. `ProxyConfig` sets the JVM proxy properties and the default `ProxySelector` from `HTTP_PROXY`, so every Java HTTP client uses it.
 - A malformed proxy URL is logged in `tenant.message`, with its user info replaced by `***`, and the parse reason in `event.reason`. The line carries a stand-in for the parse exception that names its class, never its message, because that message quotes the whole URL, credentials included.
+- The AWS SDK's Apache 5 client reads the JVM proxy properties once, when it is built. `FederatedTokenConfig` depends on `proxyConfig` so the STS client is built after those properties are set. Without it the STS client connects direct and CDP refuses it. `StsThroughCdpProxyIT` covers this path: HTTPS through a CONNECT proxy, which no other test takes.
+
+## AWS SDK HTTP clients
+
+- Each SDK client names its HTTP client on its builder: `Apache5HttpClient` for the sync STS client, `NettyNioAsyncHttpClient` for the async SQS client. The SDK never picks one by classpath discovery, so tests run the client production runs.
+- Spring Boot's dependency management supplies `httpclient5`, `httpcore5` and `httpcore5-h2` as a matched set. Do not pin one of them alone: `httpclient5` calls into `httpcore5` classes that change between minors, and a mismatched pair fails only on the TLS-through-proxy path CDP takes.
+- The `http-client-convergence` Maven Enforcer execution fails `mvn verify` when the HttpComponents or AWS SDK artifacts resolve to more than one version in the tree, such as a hand-pinned `httpclient5` beside the one `apache5-client` brings.
 
 ## Error responses
 

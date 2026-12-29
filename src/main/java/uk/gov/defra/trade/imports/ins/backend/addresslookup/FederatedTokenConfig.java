@@ -14,6 +14,7 @@ import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
@@ -38,6 +39,7 @@ import org.springframework.web.client.RestClient;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sts.StsClient;
 
@@ -48,6 +50,7 @@ import software.amazon.awssdk.services.sts.StsClient;
  */
 @Configuration
 @Profile({"dev", "local"})
+@DependsOn("proxyConfig")
 @Slf4j
 class FederatedTokenConfig {
 
@@ -55,7 +58,9 @@ class FederatedTokenConfig {
 
     @Bean
     StsClient addressLookupStsClient(@Value("${aws.region}") String region, AddressLookupProperties properties) {
-        var builder = StsClient.builder().region(Region.of(region));
+        var builder = StsClient.builder()
+            .httpClientBuilder(Apache5HttpClient.builder())
+            .region(Region.of(region));
         if (StringUtils.hasText(properties.stsEndpointOverride())) {
             LogFields.withTenantMessage(
                     log.atInfo(),
