@@ -28,11 +28,11 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: 'corretto'
-          java-version: 25
+          java-version-file: .java-version
           cache: 'maven'
 
       - name: Run tests
-        run: mvn clean verify
+        run: ./mvnw -B clean verify
 
       - name: Publish Hot Fix
         uses: DEFRA/cdp-build-action/build-hotfix@main

@@ -60,7 +60,7 @@ To run the service natively, start MongoDB and Floci (or the workspace stack wit
 `-e ins-backend`), then:
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 The `local` profile points at Floci on `localhost:4566` and the
@@ -85,13 +85,13 @@ the CDP Terminal to inspect an environment's database. Locally, use `mongosh`.
 Run the unit tests:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 Run the full build, including the integration tests:
 
 ```bash
-mvn clean verify
+./mvnw clean verify
 ```
 
 The integration tests run the whole Spring Boot application against MongoDB and Floci in
