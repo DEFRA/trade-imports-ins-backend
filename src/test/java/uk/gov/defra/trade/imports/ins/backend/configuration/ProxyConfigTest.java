@@ -105,6 +105,17 @@ class ProxyConfigTest {
     }
 
     @Test
+    void directNettyProxyConfiguration_withJvmProxyPropertiesSet_namesNoProxyHost() {
+        List<String> proxyHostProperties = List.of("http.proxyHost", "https.proxyHost");
+        proxyHostProperties.forEach(property -> System.setProperty(property, "proxy.example"));
+        try {
+            assertThat(ProxyConfig.directNettyProxyConfiguration().host()).isNull();
+        } finally {
+            proxyHostProperties.forEach(System::clearProperty);
+        }
+    }
+
+    @Test
     void redactCredentials_replacesUserInfoAndKeepsSchemeHostAndPort() {
         assertThat(ProxyConfig.redactCredentials("http://user:secret@proxy.example:3128"))
             .isEqualTo("http://***@proxy.example:3128");

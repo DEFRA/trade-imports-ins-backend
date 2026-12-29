@@ -31,7 +31,6 @@ import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.lifecycle.Startables;
-import uk.gov.defra.trade.imports.ins.backend.testsupport.ContainerImages;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
@@ -39,6 +38,7 @@ import software.amazon.awssdk.services.iam.IamClient;
 import software.amazon.awssdk.services.sqs.SqsAsyncClient;
 import software.amazon.awssdk.services.sts.StsClient;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.ContainerImages;
 
 @DirtiesContext
 class AwsThroughCdpProxyIT extends IntegrationBase {
@@ -113,7 +113,7 @@ class AwsThroughCdpProxyIT extends IntegrationBase {
     }
 
     @Test
-    void listQueues_withHttpProxySet_reachesSqsDirectlyWithoutAskingTheProxy() throws Exception {
+    void listQueues_withHttpProxyPropertyPointingAtSquid_reachesTheQueueWithSquidLoggingNothing() throws Exception {
         String sqsAuthority = URI.create(FLOCI.getEndpoint()).getAuthority();
 
         assertThat(sqsAsyncClient.listQueues().get(30, TimeUnit.SECONDS).queueUrls()).contains(queueUrl);
