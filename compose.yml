@@ -21,7 +21,7 @@ services:
       - cdp-tenant
 
   mongodb:
-    image: mongo:7.0.28
+    image: mongo:7.0.50
     networks:
       - cdp-tenant
     ports:
