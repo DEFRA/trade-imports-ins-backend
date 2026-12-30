@@ -8,17 +8,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.security.web.SecurityFilterChain;
 
 @DirtiesContext
 @TestPropertySource(properties = {
-    "spring.security.oauth2.client.registration.address-lookup.client-id=test-client",
-    "spring.security.oauth2.client.registration.address-lookup.client-authentication-method=none",
-    "spring.security.oauth2.client.registration.address-lookup.authorization-grant-type=client_credentials",
-    "spring.security.oauth2.client.registration.address-lookup.scope=test-scope/.default",
-    "spring.security.oauth2.client.provider.address-lookup.token-uri=http://localhost:8087/token"})
+    "address-lookup.api-url=http://localhost:8087/addresses",
+    "address-lookup.tenant-id=11111111-1111-1111-1111-111111111111",
+    "address-lookup.oauth-token-url=http://localhost:8087/token",
+    "address-lookup.client-id=22222222-2222-2222-2222-222222222222",
+    "address-lookup.client-scope=33333333-3333-3333-3333-333333333333/.default"})
 class NoWebSecurityIT extends IntegrationBase {
 
     @Autowired

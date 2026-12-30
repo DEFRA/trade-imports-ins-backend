@@ -41,6 +41,7 @@ import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.services.sts.StsClient;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenRequest;
 import software.amazon.awssdk.services.sts.model.GetWebIdentityTokenResponse;
+import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
 
 @ExtendWith(MockitoExtension.class)
 class FederatedTokenConfigTest {
@@ -53,7 +54,7 @@ class FederatedTokenConfigTest {
     void addressLookupStsClient_shouldBuild_whenNoEndpointOverride() {
         // Given
         // When
-        StsClient client = federatedTokenConfig.addressLookupStsClient("eu-west-2", properties(null));
+        StsClient client = federatedTokenConfig.addressLookupStsClient("eu-west-2", properties(null), new ProxyConfig(""));
 
         // Then
         assertThat(client.serviceClientConfiguration().endpointOverride()).isEmpty();
@@ -66,7 +67,7 @@ class FederatedTokenConfigTest {
         URI override = URI.create("http://localhost:8087/simulator/sts");
 
         // When
-        StsClient client = federatedTokenConfig.addressLookupStsClient("eu-west-2", properties(override.toString()));
+        StsClient client = federatedTokenConfig.addressLookupStsClient("eu-west-2", properties(override.toString()), new ProxyConfig(""));
 
         // Then
         assertThat(client.serviceClientConfiguration().endpointOverride()).contains(override);
@@ -79,7 +80,7 @@ class FederatedTokenConfigTest {
         // supply them. The SDK signs the request whatever the endpoint is, so without this the
         // simulator is unusable outside the stack.
         StsClient client = federatedTokenConfig.addressLookupStsClient(
-            "eu-west-2", properties("http://localhost:8098"));
+            "eu-west-2", properties("http://localhost:8098"), new ProxyConfig(""));
 
         AwsCredentials credentials =
             ((AwsCredentialsProvider) client.serviceClientConfiguration().credentialsProvider()).resolveCredentials();
@@ -90,7 +91,7 @@ class FederatedTokenConfigTest {
     @Test
     void addressLookupStsClient_shouldUseTheDefaultCredentialsChain_whenCallingRealAws() {
         // In CDP the container credentials are what make the assertion's sub the service's role.
-        StsClient client = federatedTokenConfig.addressLookupStsClient("eu-west-2", properties(null));
+        StsClient client = federatedTokenConfig.addressLookupStsClient("eu-west-2", properties(null), new ProxyConfig(""));
 
         assertThat(client.serviceClientConfiguration().credentialsProvider())
             .isInstanceOf(DefaultCredentialsProvider.class);

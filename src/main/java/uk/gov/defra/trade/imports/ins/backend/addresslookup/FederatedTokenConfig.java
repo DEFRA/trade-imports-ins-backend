@@ -8,14 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import lombok.extern.slf4j.Slf4j;
-import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
-import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
-import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.DependsOn;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpResponse;
@@ -29,7 +25,11 @@ import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResp
 import org.springframework.security.oauth2.client.endpoint.OAuth2ClientCredentialsGrantRequest;
 import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient;
 import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.util.LinkedMultiValueMap;
@@ -42,6 +42,10 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sts.StsClient;
+import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
+import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
+import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
+import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * The federated-credential token chain for the address lookup: AWS STS
@@ -49,17 +53,29 @@ import software.amazon.awssdk.services.sts.StsClient;
  * {@code client_assertion}, then a cached Entra access token. No client secret is stored.
  */
 @Configuration
-@Profile({"dev", "local"})
-@DependsOn("proxyConfig")
+@ConditionalOnProperty(prefix = "address-lookup", name = "api-url")
 @Slf4j
 class FederatedTokenConfig {
 
     static final String CLIENT_REGISTRATION_ID = "address-lookup";
 
     @Bean
-    StsClient addressLookupStsClient(@Value("${aws.region}") String region, AddressLookupProperties properties) {
+    ClientRegistrationRepository addressLookupClientRegistrationRepository(AddressLookupProperties properties) {
+        return new InMemoryClientRegistrationRepository(ClientRegistration
+            .withRegistrationId(CLIENT_REGISTRATION_ID)
+            .clientId(properties.clientId())
+            .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+            .scope(properties.clientScope())
+            .tokenUri(properties.oauthTokenUrl())
+            .build());
+    }
+
+    @Bean
+    StsClient addressLookupStsClient(
+        @Value("${aws.region}") String region, AddressLookupProperties properties, ProxyConfig proxyConfig) {
         var builder = StsClient.builder()
-            .httpClientBuilder(Apache5HttpClient.builder())
+            .httpClientBuilder(Apache5HttpClient.builder().proxyConfiguration(proxyConfig.awsProxyConfiguration()))
             .region(Region.of(region));
         if (StringUtils.hasText(properties.stsEndpointOverride())) {
             LogFields.withTenantMessage(

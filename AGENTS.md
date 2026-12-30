@@ -1,6 +1,6 @@
 # trade-imports-ins-backend: notes for agents
 
-Spring Boot service that aggregates notification events into a cross-journey read model. Build and test with `mvn verify` (integration tests need Docker). See `README.md` for running it, and `docs/architecture.md` for why the code is shaped as it is.
+Spring Boot service that aggregates notification events into a cross-journey read model. Build and test with `./mvnw verify` (integration tests need Docker). See `README.md` for running it, and `docs/architecture.md` for why the code is shaped as it is.
 
 ## Code quality
 

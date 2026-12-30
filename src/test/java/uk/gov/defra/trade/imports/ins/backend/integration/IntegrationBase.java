@@ -2,6 +2,7 @@ package uk.gov.defra.trade.imports.ins.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import io.floci.testcontainers.FlociContainer;
 import java.net.URI;
@@ -18,9 +19,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import uk.gov.defra.trade.imports.ins.backend.filter.TraderOrganisationHeaderFilter;
-import uk.gov.defra.trade.imports.ins.backend.notification.NotificationSqsListener;
 import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.utility.DockerImageName;
@@ -36,6 +34,9 @@ import software.amazon.awssdk.services.sqs.model.PurgeQueueInProgressException;
 import software.amazon.awssdk.services.sqs.model.PurgeQueueRequest;
 import software.amazon.awssdk.services.sqs.model.QueueAttributeName;
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
+import uk.gov.defra.trade.imports.ins.backend.filter.TraderOrganisationHeaderFilter;
+import uk.gov.defra.trade.imports.ins.backend.notification.NotificationSqsListener;
+import uk.gov.defra.trade.imports.ins.backend.testsupport.ContainerImages;
 
 @Slf4j
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -48,10 +49,10 @@ abstract class IntegrationBase {
     protected static final String ORGANISATION_ID = "5900001";
 
     static final FlociContainer FLOCI = new FlociContainer(
-        DockerImageName.parse("floci/floci:latest"))
+        ContainerImages.named("floci"))
         .withRegion(AWS_REGION);
 
-    static final DockerImageName MONGO_IMAGE = DockerImageName.parse("mongo:7.0");
+    static final DockerImageName MONGO_IMAGE = ContainerImages.named("mongo");
 
     static final MongoDBContainer MONGO_CONTAINER = new MongoDBContainer(MONGO_IMAGE)
         .withExposedPorts(27017);

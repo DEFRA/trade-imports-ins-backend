@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,7 +29,6 @@ import org.springframework.test.web.servlet.RequestBuilder;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 
 @WebMvcTest(AddressLookupController.class)
-@ActiveProfiles("local")
 @EnableConfigurationProperties(AddressLookupProperties.class)
 @TestPropertySource(properties = {
     "address-lookup.api-url=http://localhost:8087/addresses",
