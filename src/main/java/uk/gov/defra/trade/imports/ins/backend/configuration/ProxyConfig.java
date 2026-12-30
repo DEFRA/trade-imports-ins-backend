@@ -48,17 +48,6 @@ public class ProxyConfig {
         return builder.build();
     }
 
-    /**
-     * No proxy, for an AWS SDK {@code NettyNioAsyncHttpClient} that connects direct, ignoring JVM
-     * properties and environment.
-     */
-    public static software.amazon.awssdk.http.nio.netty.ProxyConfiguration directNettyProxyConfiguration() {
-        return software.amazon.awssdk.http.nio.netty.ProxyConfiguration.builder()
-            .useSystemPropertyValues(false)
-            .useEnvironmentVariableValues(false)
-            .build();
-    }
-
     /** The proxy for a JDK {@link HttpClient}. */
     public ProxySelector proxySelector() {
         return proxyAddress == null ? HttpClient.Builder.NO_PROXY : ProxySelector.of(proxyAddress);

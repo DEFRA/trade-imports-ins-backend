@@ -39,8 +39,7 @@ public class AwsConfig {
     @Bean
     public SqsAsyncClient sqsAsyncClient(ExternalCallRecorder externalCallRecorder) {
         SqsAsyncClientBuilder builder = SqsAsyncClient.builder()
-            .httpClientBuilder(NettyNioAsyncHttpClient.builder()
-                .proxyConfiguration(ProxyConfig.directNettyProxyConfiguration()))
+            .httpClientBuilder(NettyNioAsyncHttpClient.builder())
             .region(Region.of(region))
             .credentialsProvider(resolveCredentialsProvider())
             .overrideConfiguration(c -> c

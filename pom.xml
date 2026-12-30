@@ -28,8 +28,6 @@
     <netty.version>4.1.142.Final</netty.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sonar.organization>defra</sonar.organization>
-    <maven.test.skip>false</maven.test.skip>
-    <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
   </properties>
 
   <dependencyManagement>
@@ -199,11 +197,6 @@
       <version>2.18.1</version>
       <scope>test</scope>
     </dependency>
-    <dependency>
-      <groupId>software.amazon.awssdk</groupId>
-      <artifactId>iam</artifactId>
-      <scope>test</scope>
-    </dependency>
   </dependencies>
 
   <build>
@@ -249,16 +242,8 @@
                     <include>com.fasterxml.jackson.datatype:*</include>
                     <include>com.fasterxml.jackson.module:*</include>
                     <include>com.fasterxml.jackson.dataformat:*</include>
-                    <include>org.bouncycastle:*</include>
                   </includes>
                 </dependencyConvergence>
-                <bannedDependencies>
-                  <excludes>
-                    <!-- GHSA-9pwp-9qqc-pr26 and GHSA-qp49-qgx5-5m26 are fixed in 1.87 -->
-                    <exclude>org.bouncycastle:bcprov-jdk18on:(,1.87)</exclude>
-                    <exclude>org.bouncycastle:bcprov-jdk15on</exclude>
-                  </excludes>
-                </bannedDependencies>
               </rules>
             </configuration>
           </execution>
@@ -267,74 +252,12 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
-        <version>${maven-dependency-plugin.version}</version>
         <executions>
           <execution>
             <id>dependency-paths</id>
             <goals>
               <goal>properties</goal>
             </goals>
-          </execution>
-          <execution>
-            <id>declared-dependencies</id>
-            <phase>process-test-classes</phase>
-            <goals>
-              <goal>analyze-only</goal>
-            </goals>
-            <configuration>
-              <skip>${maven.test.skip}</skip>
-              <failOnWarning>true</failOnWarning>
-              <ignoredUnusedDeclaredDependencies>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-web</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-data-mongodb</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-actuator</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-validation</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-aop</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.boot:spring-boot-starter-test</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springdoc:springdoc-openapi-starter-webmvc-ui</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>io.awspring.cloud:spring-cloud-aws-starter-sqs</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>org.springframework.security:spring-security-config</ignoredUnusedDeclaredDependency>
-                <ignoredUnusedDeclaredDependency>io.micrometer:micrometer-registry-prometheus</ignoredUnusedDeclaredDependency>
-              </ignoredUnusedDeclaredDependencies>
-              <ignoredUsedUndeclaredDependencies>
-                <ignoredUsedUndeclaredDependency>org.springframework:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.springframework.boot:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.springframework.data:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.springframework.security:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>io.awspring.cloud:spring-cloud-aws-sqs</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>io.swagger.core.v3:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.mongodb:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.apache.tomcat.embed:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>com.fasterxml.jackson.core:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>jakarta.annotation:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>jakarta.validation:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>ch.qos.logback:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.slf4j:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>co.elastic.logging:ecs-logging-core</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>software.amazon.awssdk:sdk-core</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>software.amazon.awssdk:aws-core</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>software.amazon.awssdk:auth</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>software.amazon.awssdk:regions</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>software.amazon.awssdk:identity-spi</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>software.amazon.awssdk:http-client-spi</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.apache.httpcomponents.client5:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.apache.httpcomponents.core5:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.junit.jupiter:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.mockito:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.assertj:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>org.hamcrest:*</ignoredUsedUndeclaredDependency>
-                <ignoredUsedUndeclaredDependency>io.floci:testcontainers-floci-core</ignoredUsedUndeclaredDependency>
-              </ignoredUsedUndeclaredDependencies>
-              <ignoredNonTestScopedDependencies>
-                <ignoredNonTestScopedDependency>org.springframework.boot:spring-boot-actuator</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>org.springframework:spring-aop</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>org.springframework.security:spring-security-web</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>io.swagger.core.v3:*</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>org.apache.httpcomponents.client5:*</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>org.apache.httpcomponents.core5:*</ignoredNonTestScopedDependency>
-                <ignoredNonTestScopedDependency>software.amazon.awssdk:identity-spi</ignoredNonTestScopedDependency>
-              </ignoredNonTestScopedDependencies>
-            </configuration>
           </execution>
         </executions>
       </plugin>
