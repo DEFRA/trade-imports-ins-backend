@@ -152,12 +152,10 @@ info:
     version: ${cdp.service-version}
     environment: ${ENVIRONMENT:local}
 
-# Address lookup. Off unless cdp-app-config sets ADDRESS_LOOKUP_ENABLED=true for the environment,
-# which must then also supply the URLs and identifiers left blank here. They are identifiers, not
+# Address lookup. Off unless cdp-app-config sets ADDRESS_LOOKUP_API_URL for the environment,
+# which must then also supply the URL and identifiers left blank here. They are identifiers, not
 # secrets: the token chain uses an STS assertion instead of a client secret.
 address-lookup:
-  enabled: ${ADDRESS_LOOKUP_ENABLED:false}
-  api-url: ${ADDRESS_LOOKUP_API_URL:}
   tenant-id: ${ADDRESS_LOOKUP_TENANT_ID:}
   oauth-token-url: ${ADDRESS_LOOKUP_OAUTH_TOKEN_URL:}
   client-id: ${ADDRESS_LOOKUP_CLIENT_ID:}

@@ -14,7 +14,6 @@ import org.springframework.test.context.TestPropertySource;
 
 @DirtiesContext
 @TestPropertySource(properties = {
-    "address-lookup.enabled=true",
     "address-lookup.api-url=http://localhost:8087/addresses",
     "address-lookup.tenant-id=11111111-1111-1111-1111-111111111111",
     "address-lookup.oauth-token-url=http://localhost:8087/token",

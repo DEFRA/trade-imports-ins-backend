@@ -39,6 +39,8 @@ import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLin
 
 class AddressLookupConfigTest {
 
+    private static final String API_URL = "address-lookup.api-url=http://localhost:8087/addresses";
+
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
         .withBean(ObjectMapper.class, ObjectMapper::new)
         .withBean(RestClient.Builder.class, RestClient::builder)
@@ -48,7 +50,6 @@ class AddressLookupConfigTest {
         .withPropertyValues(
             "aws.region=eu-west-2",
             "cdp.proxyUrl=",
-            "address-lookup.api-url=http://localhost:8087/addresses",
             "address-lookup.tenant-id=11111111-1111-1111-1111-111111111111",
             "address-lookup.oauth-token-url=http://localhost:8087/token",
             "address-lookup.client-id=22222222-2222-2222-2222-222222222222",
@@ -60,8 +61,8 @@ class AddressLookupConfigTest {
             "address-lookup.default-postcode=SW1A 1AA");
 
     @Test
-    void beans_shouldLoad_whenAddressLookupIsEnabled() {
-        contextRunner.withPropertyValues("address-lookup.enabled=true")
+    void beans_shouldLoad_whenApiUrlIsSet() {
+        contextRunner.withPropertyValues(API_URL)
             .run(context -> {
                 assertThat(context).hasSingleBean(AddressLookupController.class);
                 assertThat(context).hasSingleBean(AddressLookupClient.class);
@@ -71,8 +72,8 @@ class AddressLookupConfigTest {
     }
 
     @Test
-    void clientRegistration_shouldComeFromTheAddressLookupSettings_whenAddressLookupIsEnabled() {
-        contextRunner.withPropertyValues("address-lookup.enabled=true")
+    void clientRegistration_shouldComeFromTheAddressLookupSettings_whenApiUrlIsSet() {
+        contextRunner.withPropertyValues(API_URL)
             .run(context -> {
                 ClientRegistration registration = context.getBean(ClientRegistrationRepository.class)
                     .findByRegistrationId(FederatedTokenConfig.CLIENT_REGISTRATION_ID);
@@ -88,19 +89,13 @@ class AddressLookupConfigTest {
     }
 
     @Test
-    void beans_shouldBeAbsent_whenAddressLookupIsDisabled() {
-        contextRunner.withPropertyValues("address-lookup.enabled=false")
-            .run(AddressLookupConfigTest::assertAbsent);
-    }
-
-    @Test
-    void beans_shouldBeAbsent_whenAddressLookupEnabledIsUnset() {
+    void beans_shouldBeAbsent_whenApiUrlIsUnset() {
         contextRunner.run(AddressLookupConfigTest::assertAbsent);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"dev", "local"})
-    void beans_shouldBeAbsent_whenTheDevOrLocalProfileIsActiveAndAddressLookupIsNotEnabled(String profile) {
+    void beans_shouldBeAbsent_whenTheDevOrLocalProfileIsActiveAndNoApiUrlIsSet(String profile) {
         contextRunner.withPropertyValues("spring.profiles.active=" + profile)
             .run(AddressLookupConfigTest::assertAbsent);
     }
@@ -123,7 +118,7 @@ class AddressLookupConfigTest {
     void beans_shouldLoad_whenStsEndpointOverrideIsSet() {
         contextRunner
             .withPropertyValues(
-                "address-lookup.enabled=true",
+                API_URL,
                 "address-lookup.sts-endpoint-override=http://localhost:8087/simulator/sts")
             .run(context -> {
                 assertThat(context).hasSingleBean(AddressLookupClient.class);
@@ -134,7 +129,7 @@ class AddressLookupConfigTest {
     @Test
     void beans_shouldLoad_whenStsEndpointOverrideIsBlank() {
         contextRunner
-            .withPropertyValues("address-lookup.enabled=true", "address-lookup.sts-endpoint-override=   ")
+            .withPropertyValues(API_URL, "address-lookup.sts-endpoint-override=   ")
             .run(context -> {
                 assertThat(context).hasSingleBean(AddressLookupClient.class);
                 assertThat(context).hasSingleBean(StsClient.class);
@@ -144,7 +139,7 @@ class AddressLookupConfigTest {
     @Test
     void addressLookupClient_shouldLogTheEntraTenantIdAndTheSettingsUnderAFixedMessage_whenTheBeanIsCreated() {
         List<ILoggingEvent> lines = loggedBy(AddressLookupConfig.class, () ->
-            contextRunner.withPropertyValues("address-lookup.enabled=true")
+            contextRunner.withPropertyValues(API_URL)
                 .run(context -> assertThat(context).hasSingleBean(AddressLookupClient.class)));
 
         assertThat(loggedLinesOf(lines)).containsExactly(new LoggedLine(

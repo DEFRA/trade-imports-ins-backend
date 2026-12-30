@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class AddressLookupOffByDefaultIT extends IntegrationBase {
 
     @Test
-    void addressLookup_shouldNotBeServed_whenAddressLookupEnabledIsUnset() throws Exception {
+    void addressLookup_shouldNotBeServed_whenApiUrlIsUnset() throws Exception {
         mockMvc.perform(get("/address-lookup").param("postcode", "SW1A 2AA"))
             .andExpect(status().isNotFound());
     }

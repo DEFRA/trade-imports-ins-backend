@@ -20,7 +20,7 @@ serves them through a read-only REST API.
 | Method & path | Purpose |
 |---|---|
 | `GET /notifications` | A page of the notifications owned by the organisation in the `Trade-Imports-Organisation-Id` header. Takes `page` (from 1), `sort` (`arrivalDate,desc` by default, or `arrivalDate,asc`, `lastUpdated,desc`, `lastUpdated,asc`) and `referenceNumber` (exact match). A missing or blank header is a `400` |
-| `GET /address-lookup` | Searches the DEFRA address lookup by `postcode` or by free text (`find`). Only where `ADDRESS_LOOKUP_ENABLED` is `true` |
+| `GET /address-lookup` | Searches the DEFRA address lookup by `postcode` or by free text (`find`). Only where `ADDRESS_LOOKUP_API_URL` is set |
 
 The OpenAPI spec (`/v3/api-docs`) and the Swagger UI (`/swagger-ui.html`) are served in the
 `local` profile only. Health check: `GET /health`.
@@ -39,7 +39,7 @@ No Spring profile is active unless `SPRING_PROFILES_ACTIVE` names one. The works
 | `SQS_MAX_MESSAGES` | Maximum concurrent SQS messages (default: `10`) |
 | `NOTIFICATION_LIST_PAGE_SIZE` | Notifications in a page of `GET /notifications` (default: `25`) |
 | `APP_AWS_ENDPOINT_OVERRIDE` | Floci endpoint for local development (leave unset in deployed environments) |
-| `ADDRESS_LOOKUP_ENABLED` | Turns on `GET /address-lookup` (default: `false`, and `true` in the `local` profile) |
+| `ADDRESS_LOOKUP_API_URL` | The address lookup API. Setting it turns on `GET /address-lookup` (default: unset, and the stub simulator in the `local` profile) |
 | `ADDRESS_LOOKUP_*` | Address lookup settings, read only when it is on. See `application.yml` and `application-local.yml` |
 
 ### Running

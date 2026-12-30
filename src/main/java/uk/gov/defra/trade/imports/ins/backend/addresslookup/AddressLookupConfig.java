@@ -27,10 +27,10 @@ import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
 /**
  * Builds the address lookup client, with its token chain from {@link FederatedTokenConfig}, only
- * when {@code address-lookup.enabled} is {@code true}.
+ * when {@code address-lookup.api-url} is set.
  */
 @Configuration
-@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "address-lookup", name = "api-url")
 @EnableConfigurationProperties(AddressLookupProperties.class)
 @Import(FederatedTokenConfig.class)
 @Slf4j

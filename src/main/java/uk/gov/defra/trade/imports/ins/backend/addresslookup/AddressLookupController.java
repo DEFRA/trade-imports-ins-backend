@@ -19,12 +19,12 @@ import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 
 /**
  * {@code GET /address-lookup}. Takes either {@code postcode} or {@code find}, and with neither
- * searches the configured default postcode. Exists only when {@code address-lookup.enabled} is
- * {@code true}.
+ * searches the configured default postcode. Exists only when {@code address-lookup.api-url} is
+ * set.
  */
 @RestController
 @RequestMapping("/address-lookup")
-@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "address-lookup", name = "api-url")
 @Validated
 @Tag(name = "Address lookup (where enabled)")
 @Slf4j

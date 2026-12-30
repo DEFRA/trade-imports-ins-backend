@@ -50,8 +50,7 @@ class DefaultProfileIT {
         registry.add("AWS_EMF_ENVIRONMENT", () -> "Local");
         registry.add("NOTIFICATION_SQS_QUEUE_URL",
             () -> "https://sqs.eu-west-2.amazonaws.com/000000000000/trade_imports_animals_eu_notifications_ins_backend.fifo");
-        registry.add("ADDRESS_LOOKUP_ENABLED", () -> "true");
-        registry.add("ADDRESS_LOOKUP_API_URL",
+        registry.add("address-lookup.api-url",
             () -> "https://dev-api-gateway.azure.defra.cloud/api/address-lookup/v2.1/addresses");
         registry.add("ADDRESS_LOOKUP_OAUTH_TOKEN_URL",
             () -> "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/oauth2/v2.0/token");

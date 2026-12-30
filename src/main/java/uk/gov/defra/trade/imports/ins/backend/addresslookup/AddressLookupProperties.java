@@ -10,11 +10,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * Address lookup settings, bound only when {@code address-lookup.enabled} is {@code true}.
+ * Address lookup settings, bound only when {@code address-lookup.api-url} is set.
  * {@code oauthTokenUrl} is the full token URL, tenant included.
  */
 @Validated
-@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "address-lookup", name = "api-url")
 @ConfigurationProperties(prefix = "address-lookup")
 public record AddressLookupProperties(
     @NotBlank String apiUrl,

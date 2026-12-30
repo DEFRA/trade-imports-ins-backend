@@ -53,7 +53,7 @@ import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
  * {@code client_assertion}, then a cached Entra access token. No client secret is stored.
  */
 @Configuration
-@ConditionalOnProperty(prefix = "address-lookup", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "address-lookup", name = "api-url")
 @Slf4j
 class FederatedTokenConfig {
 
