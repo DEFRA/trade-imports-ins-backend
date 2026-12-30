@@ -24,6 +24,8 @@
     <spring-cloud-aws.version>3.4.2</spring-cloud-aws.version>
     <testcontainers.version>2.0.5</testcontainers.version>
     <lombok.version>1.18.48</lombok.version>
+    <tomcat.version>10.1.63</tomcat.version>
+    <netty.version>4.1.142.Final</netty.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <sonar.organization>defra</sonar.organization>
     <maven.test.skip>false</maven.test.skip>
@@ -32,6 +34,18 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.apache.tomcat.embed</groupId>
+        <artifactId>tomcat-embed-core</artifactId>
+        <version>${tomcat.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.netty</groupId>
+        <artifactId>netty-bom</artifactId>
+        <version>${netty.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <!-- Keep this import above spring-cloud-aws-dependencies: that BOM manages an older AWS SDK,
            and the first import to manage an artifact sets its version. -->
       <dependency>
@@ -253,6 +267,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
+        <version>${maven-dependency-plugin.version}</version>
         <executions>
           <execution>
             <id>dependency-paths</id>
