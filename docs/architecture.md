@@ -128,6 +128,14 @@ A call can be one search or the other. A request with both answers 400 rather th
 
 `TrustStoreConfiguration` builds an `SSLContext` that tries the JVM's default trust store first and then the CDP root CA from `cdp.certificate`. It runs at highest precedence so the context exists before the Mongo client and HTTP clients are made.
 
+## Default profile test
+
+- `DefaultProfileIT` boots the service with no Spring profile, configured only through the variable names CDP sets (`MONGO_URI`, `TRUSTSTORE_CDP_ROOT_CA`, `ENVIRONMENT`, and those in the service's cdp-app-config file), so `application.yml` is what it reads, as on CDP. Every other integration test runs on the `integration-test` profile, which turns Mongo TLS off.
+- Its Mongo requires TLS, with a certificate for `localhost` that `LocalhostTlsCertificate` makes with the JDK's `keytool` at test time, so no private key is kept in the repo. The certificate reaches the service as `TRUSTSTORE_CDP_ROOT_CA`, Base64-encoded PEM, as CDP passes its root certificate, so a Mongo client that stopped trusting `TrustStoreConfiguration`'s context fails the test. TLS is switched on by `tls=true` in `MONGO_URI`, as in CDP's URI.
+- `NOTIFICATION_SQS_QUEUE_URL` names a queue in an account that does not exist, and the test has no AWS credentials. The listener still starts, and each poll fails and logs an error, as on CDP when the task role cannot read the queue; the context stays up.
+- It sets `logging.config` to `logback-integration-test.xml`, as the `integration-test` profile does. Spring Boot configures Logback once for the whole test JVM, from whichever context starts first and until that context closes, so a context on another logging configuration changes the console format the other integration tests read.
+- It sets `AWS_EMF_ENVIRONMENT` to `Local`, the EMF environment `EmfMeterRegistryIT` writes to. The EMF library resolves its environment once per JVM and keeps it, so a context that left it to be detected would send every later test's metrics to an agent that is not there.
+
 ## Aggregated notification upsert
 
 `NotificationUpsertService` applies each animals outbox event to the INS read model in one MongoDB upsert. The query matches `_id` and `aggregateVersion` less than the incoming version, so concurrent or out-of-order events converge on the highest applied version without a separate read.
