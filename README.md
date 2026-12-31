@@ -1,7 +1,7 @@
 # trade-imports-ins-backend
 
 Aggregates notification events into a cross-journey read model for the Import Notification
-Service (INS). A Java 25 / Spring Boot 3.5 service backed by MongoDB. It reads notification events
+Service (INS). A Java 25 / Spring Boot 4.1 service backed by MongoDB. It reads notification events
 from an SQS FIFO queue, keeps one summary per notification in the `notifications` collection, and
 serves them through a read-only REST API.
 
