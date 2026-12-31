@@ -17,6 +17,7 @@ import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
 import java.time.Duration;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -62,9 +63,12 @@ class NotificationQueueOverTlsIT {
     @SuppressWarnings("resource")
     private static final MongoDBContainer MONGO = new MongoDBContainer(ContainerImages.named("mongo"));
 
+    private static final Map<String, String> PREVIOUS_JVM_TRUST_STORE = new HashMap<>();
+
     private static final String TLS_QUEUE_URL;
 
     static {
+        JVM_TRUST_STORE_PROPERTIES.forEach(name -> PREVIOUS_JVM_TRUST_STORE.put(name, System.getProperty(name)));
         Startables.deepStart(FLOCI_OVER_TLS, MONGO).join();
         trustOnlyCertificatesIssuedBy(FLOCI_OVER_TLS.getTlsCertificate());
         TLS_QUEUE_URL = createQueue();
@@ -81,7 +85,13 @@ class NotificationQueueOverTlsIT {
 
     @AfterAll
     static void restoreJvmTrustStore() {
-        JVM_TRUST_STORE_PROPERTIES.forEach(System::clearProperty);
+        PREVIOUS_JVM_TRUST_STORE.forEach((name, value) -> {
+            if (value == null) {
+                System.clearProperty(name);
+            } else {
+                System.setProperty(name, value);
+            }
+        });
     }
 
     @Autowired
