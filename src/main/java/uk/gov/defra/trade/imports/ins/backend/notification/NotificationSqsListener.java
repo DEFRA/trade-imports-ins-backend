@@ -70,7 +70,7 @@ public class NotificationSqsListener {
                 "Message body is not valid JSON", ExceptionWithoutInput.standingInFor(e));
         }
 
-        String eventType = parsedBody.path("eventType").asString();
+        String eventType = parsedBody.path("eventType").asString("");
         OutboxEventType resolved = OutboxEventType.fromWireValue(eventType)
             .orElseThrow(() -> new UnrecognisedEventTypeException(eventType));
 

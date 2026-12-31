@@ -115,6 +115,18 @@ class NotificationSqsListenerTest {
                     "tenant.message", "receiveCount 1, bodyLength " + body.length())));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"{\"eventType\":{\"name\":\"NotificationEdited\"}}", "{\"eventType\":[\"NotificationEdited\"]}"})
+    void receive_throwsTheRefusedEventTypeWithAnEmptyName_whenTheEventTypeIsNotText(String body) {
+        UnrecognisedEventTypeException refused = catchThrowableOfType(UnrecognisedEventTypeException.class,
+            () -> listener.receive(body, DEFAULT_AGGREGATE_ID, "1", null, MESSAGE_ID));
+
+        assertThat(refused)
+            .extracting(UnrecognisedEventTypeException::getEventType)
+            .isEqualTo("");
+        verifyNoInteractions(mongoTemplate);
+    }
+
     @Test
     void receive_usesTheStandInCauseWithoutTheBody_whenTheBodyIsNotValidJson() {
         SqsNonRetryableException thrown = catchThrowableOfType(SqsNonRetryableException.class,
