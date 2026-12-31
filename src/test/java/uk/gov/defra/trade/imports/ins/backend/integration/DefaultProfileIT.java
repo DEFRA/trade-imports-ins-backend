@@ -6,14 +6,19 @@ import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.IndexInfo;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import uk.gov.defra.trade.imports.ins.backend.addresslookup.AddressLookupProperties;
+import uk.gov.defra.trade.imports.ins.backend.notification.AggregatedNotification;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.ContainerImages;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.LocalhostTlsCertificate;
 
@@ -68,6 +73,12 @@ class DefaultProfileIT {
     @Autowired
     private AddressLookupProperties addressLookupProperties;
 
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    @Autowired
+    private TestRestTemplate restTemplate;
+
     @Test
     void bindsTheAddressLookupSettingsFromTheCdpVariableNames() {
         assertThat(addressLookupProperties.apiUrl())
@@ -90,5 +101,31 @@ class DefaultProfileIT {
         Document reply = mongoTemplate.executeCommand(new Document("ping", 1));
 
         assertThat(reply.get("ok", Number.class).intValue()).isEqualTo(1);
+    }
+
+    @Test
+    void usesTheConfiguredDatabaseWhenOnlyTheMongoUriIsSet() {
+        assertThat(mongoTemplate.getDb().getName()).isEqualTo("trade-imports-ins-backend");
+    }
+
+    @Test
+    void createsTheNotificationIndexesAtStartup() {
+        assertThat(mongoTemplate.indexOps(AggregatedNotification.class).getIndexInfo())
+            .extracting(IndexInfo::getName)
+            .contains(AggregatedNotification.ORGANISATION_STATUS_SORT_INDEX, "referenceNumber");
+    }
+
+    @Test
+    void registersNoMongoHealthCheck() {
+        assertThat(applicationContext.containsBean("mongoHealthContributor")).isFalse();
+        assertThat(applicationContext.containsBean("mongoHealthIndicator")).isFalse();
+    }
+
+    @Test
+    void answersNotFoundForTheApiDocsAndSwaggerUi() {
+        assertThat(restTemplate.getForEntity("/v3/api-docs", String.class).getStatusCode())
+            .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(restTemplate.getForEntity("/swagger-ui/index.html", String.class).getStatusCode())
+            .isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

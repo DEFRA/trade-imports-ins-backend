@@ -213,6 +213,27 @@ class NotificationSqsListenerIT extends IntegrationBase {
     }
 
     @Test
+    void eventTypeSentAsAnObject_isDeletedWithoutBeingStored() {
+        String body = """
+            {"aggregateId":"%s","aggregateVersion":1,"organisationId":"%s","eventType":{"name":"NotificationEdited"}}
+            """.formatted(AGGREGATE_ID, ORGANISATION_ID);
+
+        sendToSqs(body, AGGREGATE_ID);
+
+        awaitQueueEmpty();
+        assertThat(repository.findById(AGGREGATE_ID)).isEmpty();
+    }
+
+    @Test
+    void textAfterTheJson_isIgnoredAndTheEventStored() {
+        sendToSqs(notificationEdited(1) + " trailing text", AGGREGATE_ID);
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+            assertThat(repository.findById(AGGREGATE_ID).map(AggregatedNotification::getReferenceNumber))
+                .hasValue("GBN-AG-26-001"));
+    }
+
+    @Test
     void invalidJson_isDeletedWithoutBeingStored() {
         sendToSqs("not valid json {{{", AGGREGATE_ID);
 

@@ -4,6 +4,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.assertOneLineWithFields;
@@ -24,6 +25,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
@@ -110,8 +112,24 @@ class AddressLookupControllerTest {
     }
 
     @Test
+    void lookup_shouldAnswerTheAboutBlankBadRequestProblem_forBothParametersAtOnce() throws Exception {
+        mockMvc.perform(get("/address-lookup")
+                .param("postcode", "SW1A 1AA")
+                .param("find", "Buckingham Palace"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().json("""
+                {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "Give either postcode or find, not both",
+                  "instance": "/address-lookup"
+                }
+                """, JsonCompareMode.STRICT));
+    }
+
+    @Test
     void lookup_shouldSearchTheConfiguredDefaultPostcode_withNoParameters() throws Exception {
-        // Given
         AddressLookupResponse expected = AddressLookupResponse.results(
             new AddressLookupResponse.Query(AddressLookupResponse.Mode.POSTCODE, "SW1A 1AA"),
             List.of(new AddressLookupResponse.Address(
@@ -133,7 +151,6 @@ class AddressLookupControllerTest {
             3);
         when(addressLookupClient.lookupByPostcode("SW1A 1AA")).thenReturn(expected);
 
-        // When & Then
         mockMvc.perform(get("/address-lookup").contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.outcome").value("RESULTS"))
