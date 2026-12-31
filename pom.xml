@@ -20,7 +20,7 @@
 
   <properties>
     <java.version>25</java.version>
-    <amazon.awssdk.version>2.61.4</amazon.awssdk.version>
+    <amazon.awssdk.version>2.61.7</amazon.awssdk.version>
     <spring-cloud-aws.version>3.4.2</spring-cloud-aws.version>
     <testcontainers.version>2.0.5</testcontainers.version>
     <lombok.version>1.18.48</lombok.version>
