@@ -15,7 +15,6 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.UpsertedDocumen
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +34,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
@@ -54,7 +54,7 @@ class NotificationSqsListenerTest {
     void setup() {
         registry = new SimpleMeterRegistry();
         listener = new NotificationSqsListener(
-            new ObjectMapper(), new NotificationUpsertService(mongoTemplate), new NotificationMessageMetrics(registry));
+            JsonMapper.builder().build(), new NotificationUpsertService(mongoTemplate), new NotificationMessageMetrics(registry));
     }
 
     @Test
@@ -123,7 +123,7 @@ class NotificationSqsListenerTest {
         assertThat(thrown.getMessage()).isEqualTo("Message body is not valid JSON");
         assertThat(thrown.getCause())
             .isInstanceOf(ExceptionWithoutInput.class)
-            .hasMessage("Exception whose message can quote its input: com.fasterxml.jackson.core.JsonParseException")
+            .hasMessage("Exception whose message can quote its input: tools.jackson.core.exc.StreamReadException")
             .hasNoCause();
     }
 

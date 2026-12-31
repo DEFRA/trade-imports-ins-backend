@@ -1,8 +1,5 @@
 package uk.gov.defra.trade.imports.ins.backend.notification;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.awspring.cloud.sqs.annotation.SqsListener;
 import io.awspring.cloud.sqs.listener.SqsHeaders;
 import io.micrometer.core.annotation.Timed;
@@ -12,6 +9,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
@@ -24,7 +24,7 @@ public class NotificationSqsListener {
 
     public static final String CORRELATION_ID_ATTRIBUTE = "correlationId";
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final NotificationUpsertService upsertService;
     private final NotificationMessageMetrics messageMetrics;
 
@@ -64,13 +64,13 @@ public class NotificationSqsListener {
 
         JsonNode parsedBody;
         try {
-            parsedBody = objectMapper.readTree(body);
-        } catch (JsonProcessingException e) {
+            parsedBody = jsonMapper.readTree(body);
+        } catch (JacksonException e) {
             throw new SqsNonRetryableException(
                 "Message body is not valid JSON", ExceptionWithoutInput.standingInFor(e));
         }
 
-        String eventType = parsedBody.path("eventType").asText();
+        String eventType = parsedBody.path("eventType").asString();
         OutboxEventType resolved = OutboxEventType.fromWireValue(eventType)
             .orElseThrow(() -> new UnrecognisedEventTypeException(eventType));
 

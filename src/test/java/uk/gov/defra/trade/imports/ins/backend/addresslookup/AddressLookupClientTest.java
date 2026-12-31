@@ -17,10 +17,10 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -345,7 +345,7 @@ class AddressLookupClientTest {
         return new AddressLookupClient(
             AddressLookupConfig.createAddressLookupRestClient(restClientBuilder, authorizedClientManager, properties),
             properties,
-            new AddressLookupMapper(new ObjectMapper()),
+            new AddressLookupMapper(JsonMapper.builder().build()),
             authorizedClientService,
             new AddressLookupMetrics(meterRegistry));
     }

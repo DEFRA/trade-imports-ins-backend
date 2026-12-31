@@ -14,8 +14,6 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.UpsertedDocumen
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +31,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.JvmDefaultZoneExtension;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.NotificationEventEnvelope;
@@ -46,7 +46,7 @@ class NotificationUpsertServiceTest {
     private MongoTemplate mongoTemplate;
 
     private NotificationUpsertService service;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final JsonMapper mapper = JsonMapper.builder().build();
 
     @RegisterExtension
     final JvmDefaultZoneExtension jvmDefaultZone = new JvmDefaultZoneExtension();

@@ -12,10 +12,8 @@ import static uk.gov.defra.trade.imports.ins.backend.logging.LogFields.TENANT_ID
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +25,8 @@ import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class TraderOrganisationHeaderFilterTest {
@@ -38,7 +38,7 @@ class TraderOrganisationHeaderFilterTest {
     private FilterChain chain;
 
     private TraderOrganisationHeaderFilter filter;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JsonMapper objectMapper = JsonMapper.builder().build();
 
     @BeforeEach
     void setup() {
@@ -101,7 +101,7 @@ class TraderOrganisationHeaderFilterTest {
         verify(chain, never()).doFilter(any(), any());
         assertBadRequestProblem(response);
         JsonNode body = objectMapper.readTree(response.getContentAsString());
-        assertThat(body.get("detail").asText()).contains(ORGANISATION_ID_HEADER);
+        assertThat(body.get("detail").asString()).contains(ORGANISATION_ID_HEADER);
     }
 
     @Test
@@ -131,11 +131,11 @@ class TraderOrganisationHeaderFilterTest {
     private static void assertBadRequestProblem(MockHttpServletResponse response) throws Exception {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(response.getContentType()).isEqualTo("application/problem+json");
-        JsonNode body = new ObjectMapper().readTree(response.getContentAsString());
+        JsonNode body = JsonMapper.builder().build().readTree(response.getContentAsString());
         assertThat(body.get("status").asInt()).isEqualTo(HttpStatus.BAD_REQUEST.value());
-        assertThat(body.get("type").asText()).isEqualTo(TYPE_BAD_REQUEST);
-        assertThat(body.get("title").asText()).isEqualTo("Bad Request");
-        assertThat(body.get("detail").asText()).contains(ORGANISATION_ID_HEADER);
+        assertThat(body.get("type").asString()).isEqualTo(TYPE_BAD_REQUEST);
+        assertThat(body.get("title").asString()).isEqualTo("Bad Request");
+        assertThat(body.get("detail").asString()).contains(ORGANISATION_ID_HEADER);
     }
 
     private static MockHttpServletRequest getNotificationsRequest() {

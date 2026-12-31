@@ -22,6 +22,10 @@ spring:
         max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}
       ssl:
         enabled: true
+  jackson:
+    use-jackson2-defaults: true
+    mapper:
+      detect-parameter-names: true
   lifecycle:
     timeout-per-shutdown-phase: 30s
   cloud:

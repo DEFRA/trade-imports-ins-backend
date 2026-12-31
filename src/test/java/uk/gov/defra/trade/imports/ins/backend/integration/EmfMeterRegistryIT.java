@@ -7,7 +7,6 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedConsole
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.EmfDocuments.isDocumentFor;
 import static uk.gov.defra.trade.imports.ins.backend.testsupport.EmfDocuments.namespaceOf;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.List;
@@ -19,6 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.JsonNode;
 import uk.gov.defra.trade.imports.ins.backend.metrics.EmfMeterRegistry;
 import uk.gov.defra.trade.imports.ins.backend.notification.NotificationSqsListener;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedConsole;

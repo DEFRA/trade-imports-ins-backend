@@ -1,6 +1,5 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
@@ -22,6 +21,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
@@ -47,7 +47,7 @@ class AddressLookupConfig {
         OAuth2AuthorizedClientManager addressLookupAuthorizedClientManager,
         OAuth2AuthorizedClientService addressLookupAuthorizedClientService,
         AddressLookupProperties properties,
-        ObjectMapper objectMapper,
+        JsonMapper jsonMapper,
         ObjectProvider<MeterRegistry> meterRegistry) {
         LogFields.withTenantMessage(
                 log.atInfo(),
@@ -67,7 +67,7 @@ class AddressLookupConfig {
             createAddressLookupRestClient(
                 restClientBuilder.clone(), addressLookupAuthorizedClientManager, properties),
             properties,
-            new AddressLookupMapper(objectMapper),
+            new AddressLookupMapper(jsonMapper),
             addressLookupAuthorizedClientService,
             new AddressLookupMetrics(meterRegistry.getIfAvailable(SimpleMeterRegistry::new)));
     }
