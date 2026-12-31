@@ -3,19 +3,16 @@ package uk.gov.defra.trade.imports.ins.backend.configuration;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestTemplate;
 import uk.gov.defra.trade.imports.ins.backend.interceptor.TraceIdPropagationInterceptor;
 
 /**
- * Builds the RestClient and RestTemplate beans on one JDK {@link HttpClient}, which sends every
- * request through the outbound proxy {@link ProxyConfig} names and propagates
- * {@code x-cdp-request-id}.
+ * Builds the RestClient beans on one JDK {@link HttpClient}, which sends every request through
+ * the outbound proxy {@link ProxyConfig} names and propagates {@code x-cdp-request-id}.
  */
 @Configuration
 @Slf4j
@@ -40,23 +37,7 @@ public class RestClientConfig {
   }
 
   /**
-   * Creates a RestClient.Builder configured with the outbound proxy and trace ID propagation.
-   * RestClient is the modern, recommended HTTP client for Spring Boot 3.2+.
-   *
-   * <p>Usage:
-   *
-   * <pre>{@code
-   * @Service
-   * public class MyService {
-   *     private final RestClient restClient;
-   *
-   *     public MyService(RestClient.Builder builder) {
-   *         this.restClient = builder
-   *             .baseUrl("https://my-service.example.com")
-   *             .build();
-   *     }
-   * }
-   * }</pre>
+   * A RestClient.Builder that sends through the outbound proxy and propagates the trace id.
    */
   @Bean
   public RestClient.Builder restClientBuilder() {
@@ -67,32 +48,10 @@ public class RestClientConfig {
   }
 
   /**
-   * Default RestClient bean configured with the outbound proxy and trace ID propagation.
-   * Applications can inject this bean directly.
+   * A RestClient built from {@link #restClientBuilder()}.
    */
   @Bean
   public RestClient restClient(RestClient.Builder builder) {
-    return builder.build();
-  }
-
-  /**
-   * Creates a RestTemplateBuilder configured with the outbound proxy and trace ID propagation.
-   * RestTemplate is the legacy HTTP client, maintained for backward compatibility.
-   */
-  @Bean
-  public RestTemplateBuilder restTemplateBuilder() {
-    log.debug("Creating RestTemplateBuilder with the outbound proxy and trace ID propagation");
-    return new RestTemplateBuilder()
-        .requestFactory(() -> customRequestFactory)
-        .interceptors(traceIdInterceptor);
-  }
-
-  /**
-   * Default RestTemplate bean configured with the outbound proxy and trace ID propagation.
-   * Applications can inject this bean or use the RestTemplateBuilder.
-   */
-  @Bean
-  public RestTemplate restTemplate(RestTemplateBuilder builder) {
     return builder.build();
   }
 }
