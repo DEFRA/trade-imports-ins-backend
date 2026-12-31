@@ -10,15 +10,12 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.lo
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.security.oauth2.client.OAuth2ClientAutoConfiguration;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpHeaders;
@@ -34,6 +31,7 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import software.amazon.awssdk.services.sts.StsClient;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
 import uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.LoggedLine;
 
@@ -42,9 +40,8 @@ class AddressLookupConfigTest {
     private static final String API_URL = "address-lookup.api-url=http://localhost:8087/addresses";
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-        .withBean(ObjectMapper.class, ObjectMapper::new)
+        .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
         .withBean(RestClient.Builder.class, RestClient::builder)
-        .withConfiguration(AutoConfigurations.of(OAuth2ClientAutoConfiguration.class))
         .withUserConfiguration(
             ProxyConfig.class, AddressLookupConfig.class, FederatedTokenConfig.class, AddressLookupController.class)
         .withPropertyValues(
@@ -103,8 +100,7 @@ class AddressLookupConfigTest {
     @Test
     void beans_shouldBeAbsent_whenNoAddressLookupSettingsAreSet() {
         new ApplicationContextRunner()
-            .withBean(ObjectMapper.class, ObjectMapper::new)
-            .withConfiguration(AutoConfigurations.of(OAuth2ClientAutoConfiguration.class))
+            .withBean(JsonMapper.class, () -> JsonMapper.builder().build())
             .withUserConfiguration(AddressLookupConfig.class, AddressLookupController.class)
             .run(AddressLookupConfigTest::assertAbsent);
     }
