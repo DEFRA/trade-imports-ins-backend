@@ -25,10 +25,9 @@ management:
       export:
         enabled: true
 spring:
-  data:
-    mongodb:
-      ssl:
-        enabled: false
+  mongodb:
+    ssl:
+      enabled: false
 
 # App-level overrides for local development
 # AWS credentials are dummy values accepted by Floci — never use real keys here

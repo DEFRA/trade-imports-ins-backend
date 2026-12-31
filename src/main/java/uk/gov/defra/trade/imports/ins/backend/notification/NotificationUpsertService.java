@@ -1,6 +1,5 @@
 package uk.gov.defra.trade.imports.ins.backend.notification;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.micrometer.core.annotation.Timed;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -14,6 +13,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
 import uk.gov.defra.trade.imports.ins.backend.logging.NamedValuesText;
 
@@ -32,7 +32,7 @@ public class NotificationUpsertService {
 
     @Timed("service.upsertNotification.time")
     public Outcome upsert(JsonNode body) {
-        String aggregateId = body.path("aggregateId").asText(null);
+        String aggregateId = body.path("aggregateId").asString(null);
         long incomingVersion = body.path(AGGREGATE_VERSION).asLong(-1);
 
         if (aggregateId == null || aggregateId.isBlank()) {
@@ -152,7 +152,7 @@ public class NotificationUpsertService {
 
     private static String countrySubdivisionCode(JsonNode subDivisions) {
         for (JsonNode subDivision : subDivisions) {
-            if (LOCATION_FUNCTION_SUBDIVISION_OF_ORIGIN.equals(subDivision.path("functionTypeCode").path("content").asText(null))) {
+            if (LOCATION_FUNCTION_SUBDIVISION_OF_ORIGIN.equals(subDivision.path("functionTypeCode").path("content").asString(null))) {
                 return text(subDivision.path("identifier"));
             }
         }
@@ -169,6 +169,6 @@ public class NotificationUpsertService {
     }
 
     private static String text(JsonNode node) {
-        return node != null && node.isTextual() && !node.asText().isBlank() ? node.asText() : null;
+        return node != null && node.isString() && !node.asString().isBlank() ? node.asString() : null;
     }
 }

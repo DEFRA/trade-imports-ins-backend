@@ -8,12 +8,12 @@ import static uk.gov.defra.trade.imports.ins.backend.testsupport.CapturedLogs.lo
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import com.fasterxml.jackson.core.JsonParseException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import tools.jackson.core.exc.StreamReadException;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Unit-tests {@link AddressLookupMapper} directly, for the lookup's own quirks — the responses it
@@ -24,7 +24,7 @@ class AddressLookupMapperTest {
     private static final AddressLookupResponse.Query QUERY =
         new AddressLookupResponse.Query(AddressLookupResponse.Mode.POSTCODE, "SW1A 1AA");
 
-    private final AddressLookupMapper mapper = new AddressLookupMapper(new ObjectMapper());
+    private final AddressLookupMapper mapper = new AddressLookupMapper(JsonMapper.builder().build());
 
     @Test
     void map_shouldReturnNoResults_for204() {
@@ -98,7 +98,7 @@ class AddressLookupMapperTest {
         ILoggingEvent line = assertOneLine(
             lines, Level.WARN, "Address lookup returned a 200 that did not parse as the expected shape");
         assertThat(keyValues(line)).isEmpty();
-        assertLogsStandInFor(line, JsonParseException.class);
+        assertLogsStandInFor(line, StreamReadException.class);
     }
 
     @Test

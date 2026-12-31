@@ -5,20 +5,21 @@ server:
 spring:
   application:
     name: trade-imports-ins-backend
+  mongodb:
+    uri: ${MONGO_URI:mongodb://localhost:27017}
+    database: ${MONGO_DATABASE:trade-imports-ins-backend}
+    read-preference: ${MONGO_READ_PREFERENCE:secondary}
+    write-concern: ${MONGO_WRITE_CONCERN:majority}
+    connection-pool:
+      min-size: ${MONGO_POOL_MIN_SIZE:10}
+      max-size: ${MONGO_POOL_MAX_SIZE:100}
+      max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000}
+      max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}
+    ssl:
+      enabled: false
   data:
     mongodb:
-      uri: ${MONGO_URI:mongodb://localhost:27017}
-      database: ${MONGO_DATABASE:trade-imports-ins-backend}
       auto-index-creation: true
-      read-preference: ${MONGO_READ_PREFERENCE:secondary}
-      write-concern: ${MONGO_WRITE_CONCERN:majority}
-      connection-pool:
-        min-size: ${MONGO_POOL_MIN_SIZE:10}
-        max-size: ${MONGO_POOL_MAX_SIZE:100}
-        max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000}
-        max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}
-      ssl:
-        enabled: false
   lifecycle:
     timeout-per-shutdown-phase: 30s
 
@@ -65,7 +66,7 @@ management:
     env:
       enabled: true
   health:
-    mongo:
+    mongodb:
       enabled: false
 
 info:

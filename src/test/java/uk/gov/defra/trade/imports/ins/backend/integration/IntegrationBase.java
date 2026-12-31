@@ -11,8 +11,9 @@ import java.util.EnumMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -41,6 +42,7 @@ import uk.gov.defra.trade.imports.ins.backend.testsupport.ContainerImages;
 @Slf4j
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@AutoConfigureTestRestTemplate
 @ActiveProfiles("integration-test")
 abstract class IntegrationBase {
 
@@ -85,8 +87,8 @@ abstract class IntegrationBase {
 
     @DynamicPropertySource
     static void setProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.data.mongodb.uri", MONGO_CONTAINER::getReplicaSetUrl);
-        registry.add("spring.data.mongodb.ssl.enabled", () -> "false");
+        registry.add("spring.mongodb.uri", MONGO_CONTAINER::getReplicaSetUrl);
+        registry.add("spring.mongodb.ssl.enabled", () -> "false");
         registry.add("aws.sqs.notification.queue-url", () -> queueUrl);
         registry.add("aws.sqs.notification.wait-time-seconds", () -> "1");
         registry.add("app.aws.endpoint-override", FLOCI::getEndpoint);

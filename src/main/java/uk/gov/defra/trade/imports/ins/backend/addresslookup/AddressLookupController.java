@@ -3,6 +3,7 @@ package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Size;
+import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
@@ -68,6 +69,7 @@ class AddressLookupController {
     ProblemDetail handleBadRequest(ResponseStatusException ex) {
         ProblemDetail problemDetail =
             ProblemDetail.forStatusAndDetail(ex.getStatusCode(), ex.getReason());
+        problemDetail.setType(URI.create("about:blank"));
         problemDetail.setTitle("Bad Request");
         return problemDetail;
     }

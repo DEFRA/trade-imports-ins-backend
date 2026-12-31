@@ -30,6 +30,7 @@ public class RestClientConfig {
         .build();
     JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
     factory.setReadTimeout(Duration.ofSeconds(30));
+    factory.enableCompression(false);
 
     this.customRequestFactory = factory;
     this.traceIdInterceptor = traceIdInterceptor;

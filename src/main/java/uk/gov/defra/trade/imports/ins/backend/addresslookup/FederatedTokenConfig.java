@@ -1,7 +1,5 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -42,6 +40,8 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sts.StsClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.configuration.ProxyConfig;
 import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 import uk.gov.defra.trade.imports.ins.backend.logging.LogFields;
@@ -96,11 +96,9 @@ class FederatedTokenConfig {
         StsClient addressLookupStsClient, RestClient.Builder restClientBuilder, AddressLookupProperties properties) {
         var tokenResponseClient = new RestClientClientCredentialsTokenResponseClient();
         RestClient entraRestClient = restClientBuilder.clone()
-            .messageConverters(converters -> {
-                converters.clear();
-                converters.add(new FormHttpMessageConverter());
-                converters.add(new OAuth2AccessTokenResponseHttpMessageConverter());
-            })
+            .configureMessageConverters(converters -> converters
+                .addCustomConverter(new FormHttpMessageConverter())
+                .addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter()))
             .defaultStatusHandler(new OAuth2ErrorResponseErrorHandler())
             .requestInterceptor(FederatedTokenConfig::timeAndLogEntraTokenCall)
             .build();
@@ -134,18 +132,18 @@ class FederatedTokenConfig {
                 return;
             }
             byte[] payload = Base64.getUrlDecoder().decode(segments[1]);
-            JsonNode claims = new ObjectMapper().readTree(new String(payload, StandardCharsets.UTF_8));
+            JsonNode claims = new JsonMapper().readTree(new String(payload, StandardCharsets.UTF_8));
             LogFields.withTenantMessage(
                     log.atInfo(),
                     NamedValuesText.of(
-                        "aud", claims.path("aud").asText(null),
-                        "iss", claims.path("iss").asText(null),
-                        "appid", claims.path("appid").asText(null),
-                        "azp", claims.path("azp").asText(null),
+                        "aud", claims.path("aud").asString(null),
+                        "iss", claims.path("iss").asString(null),
+                        "appid", claims.path("appid").asString(null),
+                        "azp", claims.path("azp").asString(null),
                         "roles", claims.path("roles"),
-                        "exp", claims.path("exp").asText(null)))
+                        "exp", claims.path("exp").asString(null)))
                 .log("Entra access token claims");
-        } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException ex) {
+        } catch (RuntimeException ex) {
             log.atWarn()
                 .setCause(ExceptionWithoutInput.standingInFor(ex))
                 .log("Could not read the Entra access token's claims");

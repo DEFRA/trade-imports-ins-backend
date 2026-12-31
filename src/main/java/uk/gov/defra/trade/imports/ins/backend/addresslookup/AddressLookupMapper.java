@@ -1,12 +1,12 @@
 package uk.gov.defra.trade.imports.ins.backend.addresslookup;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Nullable;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.defra.trade.imports.ins.backend.logging.ExceptionWithoutInput;
 
 /**
@@ -17,10 +17,10 @@ class AddressLookupMapper {
 
     private static final String REJECTED_POSTCODE_PREFIX = "Requested postcode";
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    AddressLookupMapper(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    AddressLookupMapper(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
     }
 
     AddressLookupResponse map(
@@ -41,12 +41,12 @@ class AddressLookupMapper {
             return AddressLookupResponse.failed(query, AddressLookupResponse.FailureReason.NON_JSON_200);
         }
         try {
-            AddressLookupApiResponse api = objectMapper.readValue(body, AddressLookupApiResponse.class);
+            AddressLookupApiResponse api = jsonMapper.readValue(body, AddressLookupApiResponse.class);
             List<AddressLookupResponse.Address> addresses = api.results() == null
                 ? List.of()
                 : api.results().stream().map(AddressLookupMapper::toAddress).toList();
             return AddressLookupResponse.results(query, addresses, parseTotalResults(api.header()));
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             log.atWarn()
                 .setCause(ExceptionWithoutInput.standingInFor(ex))
                 .log("Address lookup returned a 200 that did not parse as the expected shape");
@@ -56,9 +56,9 @@ class AddressLookupMapper {
 
     private boolean rejectedPostcode(String body) {
         try {
-            AddressLookupErrorResponse error = objectMapper.readValue(body, AddressLookupErrorResponse.class);
+            AddressLookupErrorResponse error = jsonMapper.readValue(body, AddressLookupErrorResponse.class);
             return error.message() != null && error.message().startsWith(REJECTED_POSTCODE_PREFIX);
-        } catch (JsonProcessingException _) {
+        } catch (JacksonException _) {
             return false;
         }
     }

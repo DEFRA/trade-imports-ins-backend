@@ -5,37 +5,28 @@ server:
 spring:
   application:
     name: trade-imports-ins-backend
-  # spring-security-config is on the classpath for the OAuth2 client we call *out* with, and Boot
-  # would otherwise secure every endpoint behind a generated password. With these excluded no
-  # SecurityFilterChain bean is created at all, so the servlet stack stays exactly as it was.
-  # ManagementWebSecurityAutoConfiguration is easy to miss: it runs before SecurityAutoConfiguration
-  # and builds a chain that permits /health but leaves everything else authenticated.
-  # OAuth2ClientWebSecurityAutoConfiguration is easier still: having the OAuth2 client on the
-  # classpath is enough for it to add a chain of its own. A new Boot default-security
-  # auto-configuration would have to be added here too.
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
-      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientWebSecurityAutoConfiguration
   threads:
     virtual:
       enabled: true
+  mongodb:
+    uri: ${MONGO_URI:mongodb://localhost:27017/}
+    database: ${MONGO_DATABASE:trade-imports-ins-backend}
+    read-preference: ${MONGO_READ_PREFERENCE:secondary}
+    write-concern: ${MONGO_WRITE_CONCERN:majority}
+    connection-pool:
+      min-size: ${MONGO_POOL_MIN_SIZE:10}
+      max-size: ${MONGO_POOL_MAX_SIZE:100}
+      max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000}
+      max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}
+    ssl:
+      enabled: true
   data:
     mongodb:
-      uri: ${MONGO_URI:mongodb://localhost:27017/}
-      database: ${MONGO_DATABASE:trade-imports-ins-backend}
       auto-index-creation: true
-      read-preference: ${MONGO_READ_PREFERENCE:secondary}
-      write-concern: ${MONGO_WRITE_CONCERN:majority}
-      connection-pool:
-        min-size: ${MONGO_POOL_MIN_SIZE:10}
-        max-size: ${MONGO_POOL_MAX_SIZE:100}
-        max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000}
-        max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}
-      ssl:
-        enabled: true
+  jackson:
+    use-jackson2-defaults: true
+    mapper:
+      detect-parameter-names: true
   lifecycle:
     timeout-per-shutdown-phase: 30s
   cloud:
@@ -110,7 +101,7 @@ management:
     env:
       enabled: true
   health:
-    mongo:
+    mongodb:
       enabled: false
   metrics:
     # A meter not listed here is a no-op: no error, nothing published. An entry enables every
