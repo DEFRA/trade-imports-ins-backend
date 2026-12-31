@@ -76,7 +76,7 @@ class NotificationQueueOverTlsIT {
 
     @DynamicPropertySource
     static void registerTlsQueue(DynamicPropertyRegistry registry) {
-        registry.add("spring.data.mongodb.uri", MONGO::getReplicaSetUrl);
+        registry.add("spring.mongodb.uri", MONGO::getReplicaSetUrl);
         registry.add("aws.sqs.notification.queue-url", () -> TLS_QUEUE_URL);
         registry.add("app.aws.endpoint-override", NotificationQueueOverTlsIT::httpsEndpoint);
         registry.add("app.aws.access-key-id", FLOCI_OVER_TLS::getAccessKey);

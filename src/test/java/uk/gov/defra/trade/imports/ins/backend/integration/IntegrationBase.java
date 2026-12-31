@@ -87,8 +87,8 @@ abstract class IntegrationBase {
 
     @DynamicPropertySource
     static void setProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.data.mongodb.uri", MONGO_CONTAINER::getReplicaSetUrl);
-        registry.add("spring.data.mongodb.ssl.enabled", () -> "false");
+        registry.add("spring.mongodb.uri", MONGO_CONTAINER::getReplicaSetUrl);
+        registry.add("spring.mongodb.ssl.enabled", () -> "false");
         registry.add("aws.sqs.notification.queue-url", () -> queueUrl);
         registry.add("aws.sqs.notification.wait-time-seconds", () -> "1");
         registry.add("app.aws.endpoint-override", FLOCI::getEndpoint);

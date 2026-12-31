@@ -8,20 +8,21 @@ spring:
   threads:
     virtual:
       enabled: true
+  mongodb:
+    uri: ${MONGO_URI:mongodb://localhost:27017/}
+    database: ${MONGO_DATABASE:trade-imports-ins-backend}
+    read-preference: ${MONGO_READ_PREFERENCE:secondary}
+    write-concern: ${MONGO_WRITE_CONCERN:majority}
+    connection-pool:
+      min-size: ${MONGO_POOL_MIN_SIZE:10}
+      max-size: ${MONGO_POOL_MAX_SIZE:100}
+      max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000}
+      max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}
+    ssl:
+      enabled: true
   data:
     mongodb:
-      uri: ${MONGO_URI:mongodb://localhost:27017/}
-      database: ${MONGO_DATABASE:trade-imports-ins-backend}
       auto-index-creation: true
-      read-preference: ${MONGO_READ_PREFERENCE:secondary}
-      write-concern: ${MONGO_WRITE_CONCERN:majority}
-      connection-pool:
-        min-size: ${MONGO_POOL_MIN_SIZE:10}
-        max-size: ${MONGO_POOL_MAX_SIZE:100}
-        max-wait-time-ms: ${MONGO_POOL_MAX_WAIT_TIME_MS:2000}
-        max-connection-idle-time-ms: ${MONGO_POOL_MAX_IDLE_TIME_MS:60000}
-      ssl:
-        enabled: true
   jackson:
     use-jackson2-defaults: true
     mapper:
@@ -100,7 +101,7 @@ management:
     env:
       enabled: true
   health:
-    mongo:
+    mongodb:
       enabled: false
   metrics:
     # A meter not listed here is a no-op: no error, nothing published. An entry enables every
